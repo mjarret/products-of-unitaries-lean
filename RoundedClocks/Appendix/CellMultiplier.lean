@@ -36,37 +36,21 @@ theorem cellMultiplier_derivative (x τ : ℝ) :
     have h := ((ht.pow 2).div_const (2 : ℂ)).sub_const (1 / 24 : ℂ)
     convert h using 1 <;> norm_num [cellMultiplier]
   · have hxC : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx
-    let c : ℂ := -1 / (2 * (x : ℂ) * (Real.sin (x / 2) : ℂ))
-    let y : ℝ → ℂ := fun s ↦
-      (1 / (x : ℂ) ^ 2 - Complex.I * (s : ℂ) / x) +
-        c * Complex.exp (-Complex.I * (x : ℂ) * (s : ℂ))
-    have hy : HasDerivAt y ((τ : ℂ) - Complex.I * x * y τ) τ := by
-      have h :=
-        (((ht.const_mul Complex.I).div_const (x : ℂ)).const_sub (1 / (x : ℂ) ^ 2)).add
-          ((((ht.const_mul (-Complex.I * (x : ℂ)))).cexp).const_mul c)
-      convert h using 1
-      have hinv : (x : ℂ) * (x : ℂ)⁻¹ = 1 := mul_inv_cancel₀ hxC
-      simp only [y]
-      linear_combination ((τ : ℂ) * Complex.I ^ 2 - Complex.I * (x : ℂ)⁻¹) * hinv +
-        (τ : ℂ) * Complex.I_sq
-    have heq (s : ℝ) : cellMultiplier s x = y s := by
-      rw [cellMultiplier, if_neg hx]
-      dsimp only [y, c]
-      field_simp
-      ring
-    simpa only [heq] using hy
+    have h := (((hasDerivAt_const τ (1 : ℂ)).sub
+      (ht.const_mul (I * (x : ℂ)))).div_const ((x : ℂ) ^ 2)).sub
+        ((ht.const_mul (-I * (x : ℂ))).cexp.div_const
+          (2 * (x : ℂ) * (Real.sin (x / 2) : ℂ)))
+    simp only [cellMultiplier, if_neg hx]
+    convert h using 1
+    field_simp
+    ring_nf
+    simp [Complex.I_sq]
 
 /-- `τ ↦ 𝒩_τ(x)` is continuously differentiable. -/
 theorem cellMultiplier_contDiff (x : ℝ) : ContDiff ℝ 1 (fun τ : ℝ ↦ cellMultiplier τ x) := by
-  have hd : Differentiable ℝ (fun τ : ℝ ↦ cellMultiplier τ x) :=
-    fun τ ↦ (cellMultiplier_derivative x τ).differentiableAt
-  rw [contDiff_one_iff_deriv]
-  refine ⟨hd, ?_⟩
-  have : deriv (fun τ : ℝ ↦ cellMultiplier τ x) =
-      fun τ : ℝ ↦ (τ : ℂ) - Complex.I * (x : ℂ) * cellMultiplier τ x :=
-    funext fun τ ↦ (cellMultiplier_derivative x τ).deriv
-  rw [this]
-  exact Complex.continuous_ofReal.sub (continuous_const.mul hd.continuous)
+  have ht : ContDiff ℝ 1 (fun τ : ℝ ↦ (τ : ℂ)) := Complex.ofRealCLM.contDiff
+  unfold cellMultiplier
+  split_ifs <;> fun_prop
 
 /-- `sin(x/2) ≠ 0` for `0 < |x| < 2π`. -/
 private lemma sin_half_ne_zero_of_abs_lt {x : ℝ} (hx0 : x ≠ 0) (hx : |x| < 2 * Real.pi) :

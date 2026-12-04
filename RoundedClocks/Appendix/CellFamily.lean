@@ -61,12 +61,9 @@ theorem cellGuess_hasDerivAt (Ω : 𝕄) (hΩ : IsHermitian Ω) (D : 𝕄) (τ :
     ((τ : ℂ) - I * (hΩ.eigenvalues p - hΩ.eigenvalues q : ℝ) *
       cellMultiplier τ (hΩ.eigenvalues p - hΩ.eigenvalues q)) * A p q
   -- Entrywise in the eigenbasis, `(𝒩_τ(x) D_pq)' = (τ - ix𝒩_τ(x)) D_pq`.
-  have hF : HasDerivAt F F' τ := by
-    apply hasDerivAt_pi.mpr
-    intro p
-    apply hasDerivAt_pi.mpr
-    intro q
-    exact (cellMultiplier_derivative _ τ).mul_const (A p q)
+  have hF : HasDerivAt F F' τ :=
+    hasDerivAt_pi.mpr fun p ↦ hasDerivAt_pi.mpr fun q ↦
+      (cellMultiplier_derivative _ τ).mul_const (A p q)
   -- Conjugating back, `Y'(τ) = Ψ F' Ψ†`.
   let L := (ContinuousLinearMap.mulLeftRight ℝ 𝕄 U U†).comp cellMatrixCLM
   have h := L.hasFDerivAt.comp_hasDerivAt τ hF
@@ -103,12 +100,9 @@ theorem cellGuess_contDiff (Ω : 𝕄) (hΩ : IsHermitian Ω) (D : 𝕄) :
   let U : 𝕄 := hΩ.eigenvectorUnitary
   let F : ℝ → Fin d → Fin d → ℂ := fun t p q ↦
     cellMultiplier t (hΩ.eigenvalues p - hΩ.eigenvalues q) * (U† * D * U) p q
-  have hF : ContDiff ℝ 1 F := by
-    apply contDiff_pi.mpr
-    intro p
-    apply contDiff_pi.mpr
-    intro q
-    exact (cellMultiplier_contDiff _).mul contDiff_const
+  have hF : ContDiff ℝ 1 F :=
+    contDiff_pi.mpr fun p ↦ contDiff_pi.mpr fun q ↦
+      (cellMultiplier_contDiff _).mul contDiff_const
   exact ((ContinuousLinearMap.mulLeftRight ℝ 𝕄 U U†).comp
     cellMatrixCLM).contDiff.comp hF
 

@@ -5,7 +5,8 @@ Authors: Michael Jarret
 -/
 module
 
-public import RoundedClocks.FineSteps.OrderedEigenvalues
+public import RoundedClocks.FineSteps.SpectralProjectorRank
+public import RoundedClocks.Preliminaries.Basic
 
 /-! # Remark 3.8, second paragraph: separation of eigenvalues and equal rank
 
@@ -14,8 +15,9 @@ and for `B = H^{(k)}(s)` with `ε = ‖A - B‖ < Γ/2`:
 
 * "The eigenvalues of `H(s)` outside `S_s` lie at distance at least `Γ` from `I_s`":
   `truncated_endpoints_original_separation`;
-* "truncation moves each ordered eigenvalue by at most `ε_s`, so `P̃_s` and `P_s` have equal rank":
-  `truncated_endpoints_index_membership`, `truncated_endpoints_equal_rank`;
+* Bhatia, Proposition VI.3.5, counts eigenvalues in `I`, `I + ε`, and `I + 2ε`, so `P̃_s` and
+  `P_s` have equal rank:
+  `truncated_endpoints_equal_rank`;
 * "the other eigenvalues of `H^{(k)}(s)` lie at distance at least `Γ - ε_s > ε_s` from `I_s`":
   `truncated_endpoints_perturbed_separation`.
 -/
@@ -89,32 +91,6 @@ theorem truncated_endpoints_original_separation {d : ℕ}
     rw [abs_of_nonneg (by linarith)]
     linarith [hx.2]
 
-/-- Let `|ξ - μ| ≤ ε < Γ/2`, and let `ξ` be either in `[l,u]` or at distance at least `Γ` from
-it. Then `ξ ∈ [l,u]` exactly when `μ` is within `ε` of `[l,u]`. -/
-theorem truncated_endpoints_scalar_membership {l u Γ ε ξ μ : ℝ}
-    (hlu : l ≤ u) (hsmall : ε < Γ / 2)
-    (hpair : |ξ - μ| ≤ ε)
-    (hsep : ξ ∉ Icc l u → ∀ x ∈ Icc l u, Γ ≤ |ξ - x|) :
-    ξ ∈ Icc l u ↔ μ ∈ Icc (l - ε) (u + ε) := by
-  obtain ⟨hp, hm⟩ := abs_le.mp hpair
-  constructor
-  · intro h
-    exact ⟨by linarith [h.1], by linarith [h.2]⟩
-  · -- If `ξ ∉ [l,u]`, it is at distance at least `Γ > 2ε` from `l` and from `u`, so `μ` is not
-    -- within `ε` of `[l,u]`.
-    intro h
-    by_contra hn
-    have hl := hsep hn l ⟨le_rfl, hlu⟩
-    have hu := hsep hn u ⟨hlu, le_rfl⟩
-    by_cases hlow : ξ < l
-    · rw [abs_of_nonpos (by linarith)] at hl
-      linarith [h.1]
-    · have hhigh : u < ξ := by
-        by_contra hh
-        exact hn ⟨le_of_not_gt hlow, le_of_not_gt hh⟩
-      rw [abs_of_nonneg (by linarith)] at hu
-      linarith [h.2]
-
 /-- If `|ξ - μ| ≤ ε` and `ξ` is at distance at least `Γ` from `x`, then `μ` is at distance at
 least `Γ - ε` from `x`. -/
 theorem truncated_endpoints_scalar_separation {Γ ε ξ μ x : ℝ}
@@ -142,62 +118,79 @@ theorem truncated_endpoints_mem_band_iff {d : ℕ}
     apply ofReal_mem_interval.mpr
     exact ⟨lt_of_lt_of_le hl.1 hi.1, lt_of_le_of_lt hi.2 hu.2⟩
 
-/-- If `ξ` is an eigenvalue of `A`, `|ξ - μ| ≤ ε`, and `ε < Γ/2`, then `ξ` is in the band exactly
-when `μ` is within `ε` of `I = [min S, max S]`. -/
-theorem truncated_endpoints_paired_membership {d : ℕ}
-    {A : Matrix (Fin d) (Fin d) ℂ} {a b ε ξ μ : ℝ}
-    (hband : IsBand A a b) (hξ : (ξ : ℂ) ∈ spectrum ℂ A)
-    (hsmall : ε < spectralGap A a b / 2) (hpair : |ξ - μ| ≤ ε) :
-    (ξ : ℂ) ∈ interval a b ↔ (μ : ℂ) ∈ nearBand A a b ε := by
+/-- Enlarging the band hull by less than the gap selects the same eigenvalues of `A`. -/
+theorem truncated_endpoints_enlarged_projector {d : ℕ}
+    {A : Matrix (Fin d) (Fin d) ℂ} {a b δ : ℝ} (hband : IsBand A a b)
+    (hδ : 0 ≤ δ) (hgap : δ < spectralGap A a b) :
+    spectralProjector A (nearBand A a b δ) = bandProjector A a b := by
+  apply spectralProjector_congr_spectrum
+  intro z hz
+  rw [hband.1.spectrum_eq_image_range] at hz
+  obtain ⟨_, ⟨j, rfl⟩, rfl⟩ := hz
+  let ξ := hband.1.eigenvalues j
+  have hξ : (ξ : ℂ) ∈ spectrum ℂ A := by
+    rw [hband.1.spectrum_eq_image_range]
+    exact ⟨ξ, ⟨j, rfl⟩, rfl⟩
   obtain ⟨hf, hn⟩ := band_finite_nonempty hband
-  have he := truncated_endpoints_mem_band_iff hband hξ
-  rw [he]
-  have hlu := csInf_le hf.bddBelow (hn.csSup_mem hf)
-  have hm := truncated_endpoints_scalar_membership hlu hsmall hpair
-    (fun hnot => truncated_endpoints_original_separation hband
-      ⟨hξ, fun hi => hnot (he.mp hi)⟩)
-  simpa [nearBand] using hm
+  have hhi := hn.csSup_mem hf
+  have hlu := csInf_le hf.bddBelow hhi
+  change (ξ : ℂ) ∈ nearBand A a b δ ↔ (ξ : ℂ) ∈ interval a b
+  simp only [nearBand, mem_image, Complex.ofReal_inj, exists_eq_right, mem_Icc]
+  constructor
+  · intro hx
+    by_contra hnot
+    have hsep := truncated_endpoints_original_separation hband
+      ⟨hξ, fun hm ↦ hnot (ofReal_mem_interval.mp hm)⟩
+    have hmem := truncated_endpoints_mem_band_iff hband hξ
+    by_cases hleft : ξ < sInf {y : ℝ | (y : ℂ) ∈ spectrum ℂ A ∩ interval a b}
+    · have h := hsep _ ⟨le_rfl, hlu⟩
+      rw [abs_of_nonpos (by linarith)] at h
+      linarith [hx.1]
+    · have hright : sSup {y : ℝ | (y : ℂ) ∈ spectrum ℂ A ∩ interval a b} < ξ := by
+        by_contra h
+        exact hnot (ofReal_mem_interval.mp (hmem.mpr ⟨le_of_not_gt hleft, le_of_not_gt h⟩))
+      have h := hsep _ ⟨hlu, le_rfl⟩
+      rw [abs_of_nonneg (by linarith)] at h
+      linarith [hx.2]
+  · intro hx
+    have h := (truncated_endpoints_mem_band_iff hband hξ).mp (ofReal_mem_interval.mpr hx)
+    exact ⟨by linarith [h.1], by linarith [h.2]⟩
 
-/-- Assuming Weyl's perturbation theorem, the `j`th largest eigenvalue of `A` is in the band
-exactly when the `j`th largest eigenvalue of `B` is within `ε = ‖A - B‖` of `I = [min S, max S]`. -/
-theorem truncated_endpoints_index_membership (hW : Bhatia_Corollary_III_2_6)
-    {d : ℕ} {A B : Matrix (Fin d) (Fin d) ℂ} {a b : ℝ}
-    (hband : IsBand A a b) (hB : B.IsHermitian)
-    (hsmall : ‖A - B‖ < spectralGap A a b / 2) (j : Fin d) :
-    (hband.1.eigenvalues (decreasingOrder hband.1 j) : ℂ)
-        ∈ interval a b ↔
-      (hB.eigenvalues (decreasingOrder hB j) : ℂ)
-        ∈ nearBand A a b ‖A - B‖ := by
-  apply truncated_endpoints_paired_membership hband _ hsmall
-    (weyl_decreasingOrder hW hband.1 hB j)
-  apply Set.mem_of_mem_of_subset ?_ (le_of_eq hband.1.spectrum_eq_image_range.symm)
-  exact ⟨_, ⟨_, rfl⟩, rfl⟩
-
-/-- Remark 3.8: assuming Weyl's perturbation theorem, `P` and `P̃` have equal rank. The rank of
-`P` counts the `j` with `λⱼ↓(A)` in the band, and the rank of `P̃` counts the `j` with `λⱼ↓(B)`
-within `ε` of `I`. -/
-theorem truncated_endpoints_equal_rank (hW : Bhatia_Corollary_III_2_6)
+/-- Assuming Bhatia, Proposition VI.3.5, disk counting in both directions gives equal rank:
+`I` expands to `I + ε`, then to `I + 2ε`, which contains no further eigenvalues of `A`. -/
+theorem truncated_endpoints_equal_rank (hC : Bhatia_Proposition_VI_3_5)
     {d : ℕ} {A B : Matrix (Fin d) (Fin d) ℂ} {a b : ℝ}
     (hband : IsBand A a b) (hB : B.IsHermitian)
     (hsmall : ‖A - B‖ < spectralGap A a b / 2) :
     HasEqualRank (bandProjector A a b) (spectralProjector B (nearBand A a b ‖A - B‖)) := by
-  classical
-  -- Each rank counts the indices `j` of the eigenvalues, in decreasing order, that the projector
-  -- selects, and the two conditions on `j` agree.
-  unfold HasEqualRank bandProjector
-  rw [rank_spectralProjector_decreasingOrder hband.1,
-    rank_spectralProjector_decreasingOrder hB]
-  congr 1
-  apply Finset.filter_congr
-  intro j hj
-  exact truncated_endpoints_index_membership hW hband hB hsmall j
+  obtain ⟨hf, hn⟩ := band_finite_nonempty hband
+  let l := sInf {y : ℝ | (y : ℂ) ∈ spectrum ℂ A ∩ interval a b}
+  let u := sSup {y : ℝ | (y : ℂ) ∈ spectrum ℂ A ∩ interval a b}
+  have hlu : l ≤ u := csInf_le hf.bddBelow (hn.csSup_mem hf)
+  have hε := norm_nonneg (A - B)
+  have hforward := hC d A B l u hband.1 hB hlu
+  have hback := hC d B A (l - ‖A - B‖) (u + ‖A - B‖) hB hband.1 (by linarith)
+  have hzero := truncated_endpoints_enlarged_projector hband (le_refl 0)
+    (by linarith : 0 < spectralGap A a b)
+  have htwice := truncated_endpoints_enlarged_projector hband
+    (by positivity : 0 ≤ 2 * ‖A - B‖) (by linarith : 2 * ‖A - B‖ < spectralGap A a b)
+  simp only [nearBand, sub_zero, add_zero] at hzero
+  change (spectralProjector A ((fun x : ℝ ↦ (x : ℂ)) '' Icc l u)).rank ≤ _ at hforward
+  rw [hzero] at hforward
+  rw [norm_sub_rev B A] at hback
+  have hl : l - ‖A - B‖ - ‖A - B‖ = l - 2 * ‖A - B‖ := by ring
+  have hu : u + ‖A - B‖ + ‖A - B‖ = u + 2 * ‖A - B‖ := by ring
+  rw [hl, hu] at hback
+  change _ ≤ (spectralProjector A (nearBand A a b (2 * ‖A - B‖))).rank at hback
+  rw [htwice] at hback
+  exact le_antisymm hforward hback
 
-/-- Remark 3.8: assuming Weyl's perturbation theorem, the eigenvalues of `B` that are not within
-`ε = ‖A - B‖` of `I = [min S, max S]` lie at distance at least `Γ - ε` from `I`. -/
+/-- Assuming Weyl's perturbation theorem (Bhatia, Corollary III.2.6), Remark 3.8: the eigenvalues of
+`B` that are not within `ε = ‖A - B‖` of `I = [min S, max S]` lie at distance at least `Γ - ε` from
+`I`. -/
 theorem truncated_endpoints_perturbed_separation (hW : Bhatia_Corollary_III_2_6)
     {d : ℕ} {A B : Matrix (Fin d) (Fin d) ℂ} {a b : ℝ}
     (hband : IsBand A a b) (hB : B.IsHermitian)
-    (hsmall : ‖A - B‖ < spectralGap A a b / 2)
     {μ : ℝ} (hμ : (μ : ℂ) ∈ spectrum ℂ B \ nearBand A a b ‖A - B‖) :
     ∀ x ∈ Icc (sInf {y : ℝ | (y : ℂ) ∈ spectrum ℂ A ∩ interval a b})
       (sSup {y : ℝ | (y : ℂ) ∈ spectrum ℂ A ∩ interval a b}),
@@ -211,7 +204,9 @@ theorem truncated_endpoints_perturbed_separation (hW : Bhatia_Corollary_III_2_6)
   have hj : hB.eigenvalues (decreasingOrder hB j) = μ := by
     simpa [j] using hi'
   -- By Weyl's perturbation theorem, the `j`th largest eigenvalue `ξ` of `A` has `|ξ - μ| ≤ ε`.
-  have hp := weyl_decreasingOrder hW hband.1 hB j
+  have hp := hW d A B _ _ hband.1 hB
+    (isDecreasingEigenvalueList_decreasingOrder hband.1)
+    (isDecreasingEigenvalueList_decreasingOrder hB) j
   rw [hj] at hp
   -- `ξ` is outside the band, as `μ` is not within `ε` of `I`.
   have hs : (hband.1.eigenvalues
@@ -221,9 +216,11 @@ theorem truncated_endpoints_perturbed_separation (hW : Bhatia_Corollary_III_2_6)
   have hout : (hband.1.eigenvalues
       (decreasingOrder hband.1 j) : ℂ) ∉ interval a b := by
     intro hin
-    have hn := (truncated_endpoints_index_membership hW hband hB hsmall j).mp hin
-    rw [hj] at hn
-    exact hμ.2 hn
+    have hi := (truncated_endpoints_mem_band_iff hband hs).mp hin
+    have he := abs_le.mp hp
+    apply hμ.2
+    refine ⟨μ, ?_, rfl⟩
+    exact ⟨by linarith [hi.1, he.1], by linarith [hi.2, he.2]⟩
   -- So `ξ` is at distance at least `Γ` from `I`, and `μ` at distance at least `Γ - ε`.
   intro x hx
   exact truncated_endpoints_scalar_separation hp

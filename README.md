@@ -38,8 +38,8 @@ proofs, and a folder of the same name holding the supporting lemmas of those pro
 
 ## Cited results
 
-The paper cites Dieudonné's *Foundations of Modern Analysis*, Bhatia's *Matrix Analysis*, and the
-NIST Digital Library of Mathematical Functions (DLMF). Each result used as an external input is a
+The library uses Dieudonné’s *Foundations of Modern Analysis*, Bhatia’s *Matrix Analysis*,
+Higham’s *Functions of Matrices*, and the NIST Digital Library of Mathematical Functions (DLMF). Each result used as an external input is a
 proposition in [RoundedClocks/Citations.lean](RoundedClocks/Citations.lean), with the source's
 statement quoted in its docstring and specialized to finite-dimensional complex matrices where
 that is all the paper uses. A statement whose proof uses a cited result takes that proposition as
@@ -49,15 +49,22 @@ statement index lists the propositions that each statement assumes.
 | Proposition | Source | Content | Used for |
 | --- | --- | --- | --- |
 | `Dieudonne_7_6_1` | Dieudonné (7.6.1) | a regulated function is a uniform limit of step functions | regulated functions are bounded and integrable (Section 2); Lemma 3.4 |
+| `Dieudonne_8_11_2` | Dieudonné (8.11.2), p. 177 | Leibniz’s rule on an open parameter set | differentiating the resolvent integral twice in Lemma A.2 |
 | `Dieudonne_10_5_4` | Dieudonné (10.5.4) | a linear differential equation with regulated coefficients has at most one solution | an evolution is unique and unitary (Section 2); equation (2.5) |
 | `Dieudonne_10_6_3` | Dieudonné (10.6.3), with the remark (10.4.6) | such an equation has a solution | an evolution exists (Section 2) |
-| `Bhatia_Corollary_III_2_6` | Bhatia, Corollary III.2.6 | Weyl's perturbation theorem | Remark 3.8 and Example 5.1 |
+| `Bhatia_Corollary_III_2_6` | Bhatia, Corollary III.2.6 | Weyl's perturbation theorem | spectral separation in Remark 3.8; Example 5.1 |
+| `Bhatia_Proposition_VI_3_5` | Bhatia, Proposition VI.3.5, p. 161 | eigenvalue counts in a disk under perturbation | equal rank in Remark 3.8 |
 | `Bhatia_Exercise_VII_1_11` | Bhatia, Exercise VII.1.11 | `‖P - Q‖ = ‖(1 - Q) P‖` for orthogonal projectors of equal rank | Remark 3.8 |
 | `Bhatia_Theorem_VII_3_1` | Bhatia, Theorem VII.3.1 | the Davis–Kahan `sin Θ` theorem | Remark 3.8 |
+| `Bhatia_Example_X_4_2_v` | Bhatia, Example X.4.2(v), p. 311 | Fréchet derivative of the matrix exponential | Lemma A.3(ii) |
+| `DLMF_4_22_3` | DLMF 4.22.3 | cotangent partial fractions | the positive series for `𝒩` in Appendix A |
+| `DLMF_4_22_5` | DLMF 4.22.5 | cosecant partial fractions | the center bound in Lemma A.1 |
+| `Higham_Theorem_11_1` | Higham, Theorem 11.1 | principal matrix logarithm as a resolvent integral | Lemma A.2 |
 
-Six results are explicit hypotheses. DLMF 4.22.3 and 4.22.5, the partial fractions of the
-cotangent and cosecant, are proved from Mathlib's cotangent series in
-[RoundedClocks/Appendix/PositiveSeries.lean](RoundedClocks/Appendix/PositiveSeries.lean).
+Twelve results are explicit hypotheses. DLMF 4.22.3 and 4.22.5 supply the partial fractions of
+the cotangent and cosecant; the positive coefficient expansions and their applications follow in
+[RoundedClocks/Appendix/PositiveSeries.lean](RoundedClocks/Appendix/PositiveSeries.lean) and
+[RoundedClocks/Appendix/CellCenterBound.lean](RoundedClocks/Appendix/CellCenterBound.lean).
 The termwise differentiation used from Dieudonné (8.6.4) is proved from Mathlib in
 [RoundedClocks/Appendix/SeriesDerivative.lean](RoundedClocks/Appendix/SeriesDerivative.lean).
 The fundamental theorem used from Dieudonné, Section 8.7 is proved from Mathlib's theorem for
@@ -65,7 +72,11 @@ derivatives off a countable set in
 [RoundedClocks/Preliminaries/EvolutionComparisonCalculus.lean](RoundedClocks/Preliminaries/EvolutionComparisonCalculus.lean);
 regulated integrability uses Dieudonné (7.6.1). The least-eigenvalue perturbation bound used
 in Theorems 4.6 and 4.7 follows from Mathlib's order and spectrum lemmas; the general ordered
-eigenvalue bound is a hypothesis where used.
+eigenvalue bound is a hypothesis where used. The derivative along a matrix curve uses
+Bhatia, Example X.4.2(v), and Mathlib’s chain rule. Higham, Theorem 11.1, supplies the Hermitian
+logarithm’s resolvent integral; its continuity follows from the joint continuity of the integrand.
+Dieudonné (8.11.2) gives the derivatives on open parameter intervals, and Mathlib’s continuity
+lemmas give their endpoint values.
 
 ## What is not formalized
 
@@ -105,8 +116,8 @@ lake env lean scripts/DeadCode.lean     # reachability from indexed statements a
 
 Every declaration depends only on `propext`, `Classical.choice`, and `Quot.sound`. This script
 checks docstrings for 40 primary declarations and the eight companion definitions named in the
-index rows. The dependency check keeps the three explicit computation helpers
-`matrixEntryCLM_apply`, `walk_evalCLM_apply`, and `summable_norm_powDeriv`.
+index rows. The dependency check follows all source declarations from these roots; it excludes only
+generated syntax.
 
 ## License and citation
 

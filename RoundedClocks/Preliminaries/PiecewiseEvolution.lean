@@ -68,14 +68,11 @@ noncomputable def recursiveProduct (t : ℕ → ℝ) (A : ℕ → 𝕄) : ℕ �
 /-- The value of the recursion at `tₙ` is the product displayed in equation (2.4),
 `e^{-i(tₙ - tₙ₋₁)Aₙ₋₁} ⋯ e^{-i(t₁ - t₀)A₀}`. -/
 theorem recursiveProduct_eq_list (t : ℕ → ℝ) (A : ℕ → 𝕄) (n : ℕ) :
-    recursiveProduct t A n = ((List.range n).reverse.map fun j ↦
-      exp ((-I * (t (j + 1) - t j : ℝ)) • A j)).prod := by
+    recursiveProduct t A n = orderedProduct n fun j ↦
+      exp ((-I * (t (j + 1) - t j : ℝ)) • A j) := by
   induction n with
   | zero => rfl
-  | succ n ih =>
-    rw [recursiveProduct, ih, List.range_succ, List.reverse_append,
-      List.map_append, List.prod_append, frozenEvolution_eq]
-    simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton]
+  | succ n ih => rw [recursiveProduct, orderedProduct_succ, ih, frozenEvolution_eq]
 
 /-- The recursion before equation (2.4). For times `t₀ ≤ ⋯ ≤ tₙ` and Hermitian `Aⱼ`, let
 `G(x) = Aⱼ` for `tⱼ < x < tⱼ₊₁`. The recursion `V(t₀) = 1`, `V(x) = e^{-i(x - tⱼ)Aⱼ} V(tⱼ)` for
@@ -199,14 +196,7 @@ theorem durationProduct_eq_list (len : ℕ → ℝ) (A : ℕ → 𝕄) (n : ℕ)
     durationProduct len A n = orderedProduct n fun j ↦ exp ((-I * (len j : ℝ)) • A j) := by
   induction n with
   | zero => rfl
-  | succ n ih =>
-    rw [durationProduct, ih]
-    change frozenEvolution (A n) (len n) *
-      ((List.range n).reverse.map fun j ↦ exp ((-I * (len j : ℝ)) • A j)).prod =
-        ((List.range (n + 1)).reverse.map fun j ↦ exp ((-I * (len j : ℝ)) • A j)).prod
-    rw [List.range_succ, List.reverse_append,
-      List.map_append, List.prod_append, frozenEvolution_eq]
-    simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton]
+  | succ n ih => rw [durationProduct, orderedProduct_succ, ih, frozenEvolution_eq]
 
 /-- If the first interval has length `a` and the others have length `b`, the product is the one
 with all lengths `b`, times `e^{-i(a - b)A₀}` on the right, as
@@ -332,17 +322,7 @@ theorem rounded_durationProduct_split (H : ℝ → 𝕄) (T : ℕ) (hT : 1 ≤ T
 /-- With all interval lengths `1`, the product is the `T`-step product of Definition 2.3. -/
 theorem durationProduct_one_eq_stepProduct (H : ℝ → 𝕄) (T : ℕ) :
     durationProduct (fun _ ↦ 1) (fun j : ℕ ↦ H (j / T)) T = stepProduct H T := by
-  have generic : ∀ (n : ℕ) (A : ℕ → 𝕄),
-      durationProduct (fun _ ↦ 1) A n =
-        ((List.range n).reverse.map fun j ↦ exp (-I • A j)).prod := by
-    intro n A
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      rw [durationProduct, List.range_succ, List.reverse_append, List.map_append,
-        List.prod_append]
-      simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton,
-        frozenEvolution, one_smul, ih]
-  simpa only [stepProduct] using generic T (fun j : ℕ ↦ H (j / T))
+  simpa only [stepProduct, sampleProduct, Complex.ofReal_one, mul_one] using
+    durationProduct_eq_list (fun _ ↦ 1) (fun j : ℕ ↦ H (j / T)) T
 
 end RoundedClocks

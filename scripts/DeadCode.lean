@@ -53,6 +53,9 @@ elab "#dead_code" : command => do
     `RoundedClocks.entrywiseFamily,
     `RoundedClocks.𝒩ad
   ]
+  unless roots.length == 48 do
+    throwError "ROOT_COUNT_MISMATCH: expected 40 indexed declarations and eight companions"
+  -- Citation propositions are reached through statement types, not added as independent roots.
   let ours (n : Name) : Bool := match env.getModuleIdxFor? n with
     | some i => (env.header.moduleNames[i.toNat]!).getRoot == `RoundedClocks
     | none => false
@@ -65,8 +68,6 @@ elab "#dead_code" : command => do
     if let some ci := env.find? n then
       for m in ci.getUsedConstantsAsSet.toList do
         if ours m && !seen.contains m then todo := m :: todo
-  let kept : List Name := [`RoundedClocks.matrixEntryCLM_apply,
-    `RoundedClocks.walk_evalCLM_apply, `RoundedClocks.summable_norm_powDeriv]
   let mut out : Array String := #[]
   for (n, _) in env.constants.toList do
     let aux := n.components.any fun c => match c with
@@ -74,7 +75,7 @@ elab "#dead_code" : command => do
           s == "eq_def" || s == "congr_simp" || s.startsWith "term" ||
           s.startsWith "_" && s != "_private"
       | _ => false
-    if ours n && !seen.contains n && !aux && !kept.contains n &&
+    if ours n && !seen.contains n && !aux &&
         !(isPrivateName n && (privateToUserName n).isInternal) then
       let some i := env.getModuleIdxFor? n | continue
       out := out.push s!"DEAD {env.header.moduleNames[i.toNat]!} {privateToUserName n}"
@@ -82,6 +83,6 @@ elab "#dead_code" : command => do
   logInfo s!"DEAD_CODE_COUNT {out.size}"
   unless out.isEmpty do
     throwError "UNREACHABLE_SOURCE_DECLARATIONS: {out.size}"
-  logInfo "DEAD_CODE_OK: only generated syntax and the three kept helpers are excluded"
+  logInfo "DEAD_CODE_OK: only generated syntax is excluded"
 
 #dead_code

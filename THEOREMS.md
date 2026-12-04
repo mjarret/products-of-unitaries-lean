@@ -76,24 +76,22 @@ equation or a claim of the running text. The second column is the label of the s
 equation in the paper's source. The column *Assumes* lists the results from the literature that
 the declaration takes as hypotheses. They are stated in
 [RoundedClocks/Citations.lean](RoundedClocks/Citations.lean), where Dieudonné is *Foundations of
-Modern Analysis* and Bhatia is *Matrix Analysis*. The partial fractions DLMF 4.22.3 and 4.22.5 of
-the NIST Digital Library of Mathematical Functions are proved from Mathlib in
-[RoundedClocks/Appendix/PositiveSeries.lean](RoundedClocks/Appendix/PositiveSeries.lean).
+Modern Analysis* and Bhatia is *Matrix Analysis*. DLMF denotes the NIST Digital Library of Mathematical Functions.
 
 | Number | Label | Declaration | File:line | Statement | Assumes |
 | --- | --- | --- | --- | --- | --- |
-| A | `introthm:unit` | `RoundedClocks.theorem_A` | [RoundedClocks/Introduction.lean:42](RoundedClocks/Introduction.lean#L42) | Theorem A (unit steps at width π) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
-| B | `introthm:fine-count` | `RoundedClocks.theorem_B` | [RoundedClocks/Introduction.lean:65](RoundedClocks/Introduction.lean#L65) | Theorem B (fine steps with truncated entries) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
+| A | `introthm:unit` | `RoundedClocks.theorem_A` | [RoundedClocks/Introduction.lean:43](RoundedClocks/Introduction.lean#L43) | Theorem A (unit steps at width π) | DLMF 4.22.3, DLMF 4.22.5; Dieudonné (7.6.1), (10.5.4), (10.6.3) |
+| B | `introthm:fine-count` | `RoundedClocks.theorem_B` | [RoundedClocks/Introduction.lean:68](RoundedClocks/Introduction.lean#L68) | Theorem B (fine steps with truncated entries) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
 | 2.1 | `def:regulated` | `RoundedClocks.IsRegulated` | [RoundedClocks/Definitions.lean:106](RoundedClocks/Definitions.lean#L106) | Definition 2.1 (regulated functions) | none |
 | unnumbered | `eq:evolution` | `RoundedClocks.generates_exists` | [RoundedClocks/Preliminaries.lean:69](RoundedClocks/Preliminaries.lean#L69) | Section 2, after equation (2.1): a regulated Hermitian family generates an evolution | Dieudonné (10.5.4), (10.6.3) |
 | unnumbered | `eq:evolution` | `RoundedClocks.generates_evolutionOf` | [RoundedClocks/Preliminaries.lean:91](RoundedClocks/Preliminaries.lean#L91) | Section 2, after equation (2.1): it generates `evolutionOf G T` | Dieudonné (10.5.4), (10.6.3) |
 | unnumbered | `eq:evolution` | `RoundedClocks.generates_unique` | [RoundedClocks/Preliminaries.lean:100](RoundedClocks/Preliminaries.lean#L100) | Section 2, after equation (2.1): it generates at most one evolution | Dieudonné (10.5.4) |
 | 2.2 | `thm:comparison` | `RoundedClocks.comparison` | [RoundedClocks/Preliminaries.lean:133](RoundedClocks/Preliminaries.lean#L133) | Theorem 2.2 (Comparison of evolutions) | Dieudonné (7.6.1) |
 | unnumbered | `eq:duhamel` | `RoundedClocks.duhamel` | [RoundedClocks/Preliminaries.lean:251](RoundedClocks/Preliminaries.lean#L251) | Equation (2.3) (Duhamel's bound) | Dieudonné (7.6.1) |
-| unnumbered | `eq:piecewise-product` | `RoundedClocks.piecewise_product` | [RoundedClocks/Preliminaries.lean:306](RoundedClocks/Preliminaries.lean#L306) | Equation (2.4) (evolution of a piecewise-constant family) | none |
+| unnumbered | `eq:piecewise-product` | `RoundedClocks.piecewise_product` | [RoundedClocks/Preliminaries.lean:304](RoundedClocks/Preliminaries.lean#L304) | Equation (2.4) (evolution of a piecewise-constant family) | none |
 | 2.3 | `def:unit-product` | `RoundedClocks.stepProduct` | [RoundedClocks/Definitions.lean:174](RoundedClocks/Definitions.lean#L174) | Definition 2.3 (`T`-step product) | none |
-| unnumbered | `eq:rounded` | `RoundedClocks.roundedEvolution_end` | [RoundedClocks/Preliminaries.lean:320](RoundedClocks/Preliminaries.lean#L320) | Equation (2.5) (rounded-clock identity) | Dieudonné (10.5.4) |
-| 2.4 | `prop:transfer` | `RoundedClocks.transfer` | [RoundedClocks/Preliminaries.lean:433](RoundedClocks/Preliminaries.lean#L433) | Proposition 2.4 (Transfer of leakage bounds) | none |
+| unnumbered | `eq:rounded` | `RoundedClocks.roundedEvolution_end` | [RoundedClocks/Preliminaries.lean:318](RoundedClocks/Preliminaries.lean#L318) | Equation (2.5) (rounded-clock identity) | Dieudonné (10.5.4) |
+| 2.4 | `prop:transfer` | `RoundedClocks.transfer` | [RoundedClocks/Preliminaries.lean:430](RoundedClocks/Preliminaries.lean#L430) | Proposition 2.4 (Transfer of leakage bounds) | none |
 | 2.5 | `def:spectral-window` | `RoundedClocks.IsBand` | [RoundedClocks/Definitions.lean:191](RoundedClocks/Definitions.lean#L191) | Definition 2.5 (bands, gaps, spectral projectors); its other parts are `spectralGap`, `IsArcBand`, `eigenphaseGap`, `spectralProjector`, `IsArcBandFamily`, and `eigenvalueCount` | none |
 | 3.1 | `def:level-function` | `RoundedClocks.entrywise` | [RoundedClocks/Definitions.lean:277](RoundedClocks/Definitions.lean#L277) | Definition 3.1 (`A^{(F)}`); for functions, `entrywiseFamily` | none |
 | 3.2 | `ex:truncation-bits` | `RoundedClocks.truncation_bits` | [RoundedClocks/FineSteps.lean:65](RoundedClocks/FineSteps.lean#L65) | Example 3.2 (Bits) | none |
@@ -104,21 +102,21 @@ the NIST Digital Library of Mathematical Functions are proved from Mathlib in
 | unnumbered | `eq:fine-bits` | `RoundedClocks.fine_steps_bits` | [RoundedClocks/FineSteps.lean:214](RoundedClocks/FineSteps.lean#L214) | Equation (3.1) (fine steps with bit truncation) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
 | unnumbered | `eq:fine-bits` | `RoundedClocks.exists_bits` | [RoundedClocks/FineSteps.lean:242](RoundedClocks/FineSteps.lean#L242) | Section 3.2, after equation (3.1): the truncation error is arbitrarily small | none |
 | 3.7 | `cor:jrs` | `RoundedClocks.jrs_leakage` | [RoundedClocks/FineSteps.lean:275](RoundedClocks/FineSteps.lean#L275) | Example 3.7 (Bits) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
-| 3.8 | `rem:truncated-endpoints` | `RoundedClocks.truncated_endpoints` | [RoundedClocks/FineSteps.lean:320](RoundedClocks/FineSteps.lean#L320) | Remark 3.8 (truncated endpoint projectors) | Bhatia III.2.6, Exercise VII.1.11, VII.3.1 |
+| 3.8 | `rem:truncated-endpoints` | `RoundedClocks.truncated_endpoints` | [RoundedClocks/FineSteps.lean:320](RoundedClocks/FineSteps.lean#L320) | Remark 3.8 (truncated endpoint projectors) | Bhatia III.2.6, VI.3.5, Exercise VII.1.11, VII.3.1 |
 | 4.1 | `def:unit-objects` | `RoundedClocks.𝒩` | [RoundedClocks/Definitions.lean:385](RoundedClocks/Definitions.lean#L385) | Definition 4.1 (the multiplier `𝒩`); `𝒩([Ω,·])E` is `𝒩ad` | none |
-| 4.2 | `thm:clocks` | `RoundedClocks.rounded_clock_comparison` | [RoundedClocks/UnitSteps.lean:80](RoundedClocks/UnitSteps.lean#L80) | Theorem 4.2 (comparison up to the jumps) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
-| 4.3 | `ex:unit-sharp` | `RoundedClocks.unit_sharp` | [RoundedClocks/UnitSteps.lean:286](RoundedClocks/UnitSteps.lean#L286) | Example 4.3 (the order `1/T` is attained) | Dieudonné (10.5.4), (10.6.3) |
-| 4.4 | `thm:jumps` | `RoundedClocks.rounded_clock_bound` | [RoundedClocks/UnitSteps.lean:373](RoundedClocks/UnitSteps.lean#L373) | Theorem 4.4, equation (4.6) (the comparison) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
-| 4.5 | `ex:unit-transfer` | `RoundedClocks.unit_transfer` | [RoundedClocks/UnitSteps.lean:406](RoundedClocks/UnitSteps.lean#L406) | Example 4.5 (Bits) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
-| 4.6 | `cor:walks` | `RoundedClocks.unitary_products` | [RoundedClocks/UnitSteps.lean:505](RoundedClocks/UnitSteps.lean#L505) | Theorem 4.6, equation (4.8) (products of given unitaries) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
-| 4.7 | `cor:walk-leakage` | `RoundedClocks.walk_leakage` | [RoundedClocks/UnitSteps.lean:598](RoundedClocks/UnitSteps.lean#L598) | Theorem 4.7 (leakage of a product of given unitaries) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
-| 5.1 | `ex:gap-adapted` | `RoundedClocks.gap_adapted` | [RoundedClocks/Examples.lean:75](RoundedClocks/Examples.lean#L75) | Example 5.1 (Gap-adapted schedules) | Dieudonné (7.6.1), (10.5.4), (10.6.3); Bhatia III.2.6 |
-| 5.2 | `ex:precessing-spin` | `RoundedClocks.precessing_spin` | [RoundedClocks/Examples.lean:204](RoundedClocks/Examples.lean#L204) | Example 5.2 (A precessing spin) | Dieudonné (10.5.4), (10.6.3) |
-| 5.3 | `ex:crossings` | `RoundedClocks.crossings` | [RoundedClocks/Examples.lean:306](RoundedClocks/Examples.lean#L306) | Example 5.3 (Eigenvalue crossings) | Dieudonné (7.6.1), (10.5.4), (10.6.3) |
-| unnumbered | `eq:series-bound` | `RoundedClocks.series_bound` | [RoundedClocks/Appendix.lean:104](RoundedClocks/Appendix.lean#L104) | Equation (A.1) (series in the commutator) | none |
-| unnumbered | `eq:series-derivative` | `RoundedClocks.series_derivative` | [RoundedClocks/Appendix.lean:118](RoundedClocks/Appendix.lean#L118) | Equation (A.2) (derivative of a series in the commutator) | none |
-| A.1 | `lem:cell` | `RoundedClocks.cell` | [RoundedClocks/Appendix.lean:163](RoundedClocks/Appendix.lean#L163) | Lemma A.1 (the correction) | none |
-| A.2 | `lem:walk-log` | `RoundedClocks.walk_log` | [RoundedClocks/Appendix.lean:201](RoundedClocks/Appendix.lean#L201) | Lemma A.2 (the Hermitian logarithm) | none |
-| A.3 | `lem:end-value` | `RoundedClocks.end_value` | [RoundedClocks/Appendix.lean:285](RoundedClocks/Appendix.lean#L285) | Lemma A.3 (derivative of `𝒩([Ω,·])Ω'`) | none |
-| B.1 | `fact:pi` | `RoundedClocks.constants_at_pi` | [RoundedClocks/Appendix.lean:303](RoundedClocks/Appendix.lean#L303) | Fact B.1 (constants at width π) | none |
-| B.2 | `fact:arc` | `RoundedClocks.constants_near_two_pi` | [RoundedClocks/Appendix.lean:311](RoundedClocks/Appendix.lean#L311) | Fact B.2 (constants as the width tends to 2π) | none |
+| 4.2 | `thm:clocks` | `RoundedClocks.rounded_clock_comparison` | [RoundedClocks/UnitSteps.lean:80](RoundedClocks/UnitSteps.lean#L80) | Theorem 4.2 (comparison up to the jumps) | DLMF 4.22.5; Dieudonné (7.6.1), (10.5.4), (10.6.3) |
+| 4.3 | `ex:unit-sharp` | `RoundedClocks.unit_sharp` | [RoundedClocks/UnitSteps.lean:287](RoundedClocks/UnitSteps.lean#L287) | Example 4.3 (the order `1/T` is attained) | Dieudonné (10.5.4), (10.6.3) |
+| 4.4 | `thm:jumps` | `RoundedClocks.rounded_clock_bound` | [RoundedClocks/UnitSteps.lean:375](RoundedClocks/UnitSteps.lean#L375) | Theorem 4.4, equation (4.6) (the comparison) | DLMF 4.22.3, DLMF 4.22.5; Dieudonné (7.6.1), (10.5.4), (10.6.3) |
+| 4.5 | `ex:unit-transfer` | `RoundedClocks.unit_transfer` | [RoundedClocks/UnitSteps.lean:410](RoundedClocks/UnitSteps.lean#L410) | Example 4.5 (Bits) | DLMF 4.22.3, DLMF 4.22.5; Dieudonné (7.6.1), (10.5.4), (10.6.3) |
+| 4.6 | `cor:walks` | `RoundedClocks.unitary_products` | [RoundedClocks/UnitSteps.lean:511](RoundedClocks/UnitSteps.lean#L511) | Theorem 4.6, equation (4.8) (products of given unitaries) | Higham, Theorem 11.1; DLMF 4.22.3, DLMF 4.22.5; Dieudonné (7.6.1), (8.11.2), (10.5.4), (10.6.3); Bhatia Example X.4.2(v) |
+| 4.7 | `cor:walk-leakage` | `RoundedClocks.walk_leakage` | [RoundedClocks/UnitSteps.lean:611](RoundedClocks/UnitSteps.lean#L611) | Theorem 4.7 (leakage of a product of given unitaries) | Higham, Theorem 11.1; DLMF 4.22.3, DLMF 4.22.5; Dieudonné (7.6.1), (8.11.2), (10.5.4), (10.6.3); Bhatia Example X.4.2(v) |
+| 5.1 | `ex:gap-adapted` | `RoundedClocks.gap_adapted` | [RoundedClocks/Examples.lean:76](RoundedClocks/Examples.lean#L76) | Example 5.1 (Gap-adapted schedules) | DLMF 4.22.3, DLMF 4.22.5; Dieudonné (7.6.1), (10.5.4), (10.6.3); Bhatia III.2.6 |
+| 5.2 | `ex:precessing-spin` | `RoundedClocks.precessing_spin` | [RoundedClocks/Examples.lean:207](RoundedClocks/Examples.lean#L207) | Example 5.2 (A precessing spin) | Dieudonné (10.5.4) |
+| 5.3 | `ex:crossings` | `RoundedClocks.crossings` | [RoundedClocks/Examples.lean:295](RoundedClocks/Examples.lean#L295) | Example 5.3 (Eigenvalue crossings) | DLMF 4.22.3, DLMF 4.22.5; Dieudonné (7.6.1), (10.5.4), (10.6.3) |
+| unnumbered | `eq:series-bound` | `RoundedClocks.series_bound` | [RoundedClocks/Appendix.lean:102](RoundedClocks/Appendix.lean#L102) | Equation (A.1) (series in the commutator) | none |
+| unnumbered | `eq:series-derivative` | `RoundedClocks.series_derivative` | [RoundedClocks/Appendix.lean:116](RoundedClocks/Appendix.lean#L116) | Equation (A.2) (derivative of a series in the commutator) | none |
+| A.1 | `lem:cell` | `RoundedClocks.cell` | [RoundedClocks/Appendix.lean:161](RoundedClocks/Appendix.lean#L161) | Lemma A.1 (the correction) | DLMF 4.22.5 |
+| A.2 | `lem:walk-log` | `RoundedClocks.walk_log` | [RoundedClocks/Appendix.lean:201](RoundedClocks/Appendix.lean#L201) | Lemma A.2 (the Hermitian logarithm) | Higham, Theorem 11.1; Dieudonné (8.11.2) |
+| A.3 | `lem:end-value` | `RoundedClocks.end_value` | [RoundedClocks/Appendix.lean:287](RoundedClocks/Appendix.lean#L287) | Lemma A.3 (derivative of `𝒩([Ω,·])Ω'`) | DLMF 4.22.3; Bhatia Example X.4.2(v) |
+| B.1 | `fact:pi` | `RoundedClocks.constants_at_pi` | [RoundedClocks/Appendix.lean:306](RoundedClocks/Appendix.lean#L306) | Fact B.1 (constants at width π) | none |
+| B.2 | `fact:arc` | `RoundedClocks.constants_near_two_pi` | [RoundedClocks/Appendix.lean:314](RoundedClocks/Appendix.lean#L314) | Fact B.2 (constants as the width tends to 2π) | none |

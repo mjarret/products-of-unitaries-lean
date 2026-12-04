@@ -295,9 +295,7 @@ theorem duhamel (dieudonne_7_6_1 : Dieudonne_7_6_1) {K G U V : ℝ → 𝕄}
       rw [uIcc_of_le hab] at ht
       change ‖I • ((U t)† * (K t - G t) * V t)‖ = ‖K t - G t‖
       rw [norm_smul, Complex.norm_I, one_mul,
-        CStarRing.norm_mul_mem_unitary _ (hV.isUnitary t ht),
-        CStarRing.norm_mem_unitary_mul _
-          (Unitary.star_mem (hU.isUnitary t ht))]
+        norm_unitary_mul_mul _ (Unitary.star_mem (hU.isUnitary t ht)) (hV.isUnitary t ht)]
 
 /-- **Equation (2.4)** (the evolution of a piecewise-constant family). Let
 `t_0 ≤ t_1 ≤ ⋯ ≤ t_n`, and let `G(t) = A_j` for `t_j < t < t_{j+1}` with Hermitian `A_j`, the
@@ -421,8 +419,7 @@ private theorem transfer_phase_norm {P' Q' A B : 𝕄} (W : 𝕄)
   have hmove : (1 - Q') * A * W * B * P' = A * ((1 - Q') * W * P') * B := by
     rw [hleft]
     simp only [mul_assoc, hBP'.eq]
-  rw [hmove, CStarRing.norm_mul_mem_unitary _ hB,
-    CStarRing.norm_mem_unitary_mul _ hA]
+  rw [hmove, norm_unitary_mul_mul _ hA hB]
 
 /-- **Proposition 2.4.** Let `P`, `P'`, and `Q'` be orthogonal projectors, let `Q`, `U`, and `W` be
 matrices, and let `A` and `B` be unitary matrices that commute with `Q'` and `P'`, respectively.

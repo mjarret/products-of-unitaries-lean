@@ -67,16 +67,18 @@ theorem unitary_norm_le_one {A : 𝕄} (hA : IsUnitary A) : ‖A‖ ≤ 1 := by
   nontriviality 𝕄
   exact (CStarRing.norm_of_mem_unitary hA).le
 
+/-- Multiplication on both sides by unitaries preserves the operator norm. -/
+theorem norm_unitary_mul_mul (X : 𝕄) {U V : 𝕄} (hU : IsUnitary U) (hV : IsUnitary V) :
+    ‖U * X * V‖ = ‖X‖ := by
+  rw [CStarRing.norm_mul_mem_unitary _ hV, CStarRing.norm_mem_unitary_mul _ hU]
+
 /-- Unitary conjugation preserves the operator norm. -/
 theorem norm_unitary_conj_eq (X : 𝕄) {U : 𝕄} (hU : IsUnitary U) :
-    ‖U * X * U†‖ = ‖X‖ := by
-  rw [CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem hU),
-    CStarRing.norm_mem_unitary_mul _ hU]
+    ‖U * X * U†‖ = ‖X‖ := norm_unitary_mul_mul X hU (Unitary.star_mem hU)
 
 /-- Multiplication on the left and right by unitaries does not increase the operator norm. -/
 theorem norm_conj_le {A B : 𝕄} (hA : IsUnitary A) (hB : IsUnitary B) (X : 𝕄) :
-    ‖A† * X * B‖ ≤ ‖X‖ := ((CStarRing.norm_mul_mem_unitary _ hB).trans
-    (CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem hA))).le
+    ‖A† * X * B‖ ≤ ‖X‖ := (norm_unitary_mul_mul X (Unitary.star_mem hA) hB).le
 
 /-- For a unitary `U`, `‖V - U‖ = ‖U† V - 1‖`. -/
 theorem norm_sub_eq_norm_star_mul_sub_one {U : 𝕄} (hU : IsUnitary U) (V : 𝕄) :
@@ -250,5 +252,23 @@ theorem spectralProjector_commute {A : 𝕄} (hA : IsHermitian A) (S : Set ℂ) 
   apply Matrix.toEuclideanCLM.injective
   rw [map_mul, map_mul, hmap]
   exact hcomm.eq
+
+/-- The ordered product adds its latest factor on the left. -/
+theorem orderedProduct_succ (n : ℕ) (A : ℕ → 𝕄) :
+    orderedProduct (n + 1) A = A n * orderedProduct n A := by
+  simp [orderedProduct, List.range_succ]
+
+/-- Consecutive sample times lie in `[0,1]`, in order, and have distance `1/T`. -/
+theorem sample_cell_bounds {T j : ℕ} (hj : 1 ≤ j) (hjT : j ≤ T) :
+    ((j : ℝ) - 1) / T ∈ Icc (0 : ℝ) 1 ∧ (j : ℝ) / T ∈ Icc (0 : ℝ) 1 ∧
+    ((j : ℝ) - 1) / T ≤ (j : ℝ) / T ∧
+    (j : ℝ) / T - ((j : ℝ) - 1) / T = 1 / T := by
+  have hT : (0 : ℝ) < T := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one (hj.trans hjT))
+  have hj0 : (1 : ℝ) ≤ j := by exact_mod_cast hj
+  have hjT' : (j : ℝ) ≤ T := by exact_mod_cast hjT
+  have hl0 : 0 ≤ ((j : ℝ) - 1) / T := div_nonneg (by linarith) hT.le
+  have hr1 : (j : ℝ) / T ≤ 1 := (div_le_one hT).2 hjT'
+  have hlr : ((j : ℝ) - 1) / T ≤ (j : ℝ) / T := div_le_div_of_nonneg_right (by linarith) hT.le
+  exact ⟨⟨hl0, hlr.trans hr1⟩, ⟨hl0.trans hlr, hr1⟩, hlr, by ring⟩
 
 end RoundedClocks

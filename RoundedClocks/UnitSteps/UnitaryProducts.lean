@@ -94,10 +94,11 @@ theorem IsC2Family.exp {H : ℝ → 𝕄} (hC2 : IsC2Family H) :
 
 /-! ## Lemma A.2 for `W = e^{-iH}` -/
 
-/-- Proof of Theorem 4.6: "As `W` is `C²` and satisfies (4.7) with `a` the least eigenvalue of
+/-- Assuming Higham, Theorem 11.1, and Dieudonné (8.11.2), the proof of Theorem 4.6:
+"As `W` is `C²` and satisfies (4.7) with `a` the least eigenvalue of
 `H`, `H` is the logarithm of Lemma A.2, so `‖H'‖ ≤ κ ‖W'‖` and
 `‖H''‖ ≤ κ ‖W''‖ + ‖W'‖²/cos²(w/4)`." Here `W = e^{-iH}`. -/
-theorem log_derivative_bounds
+theorem log_derivative_bounds (hHigham : Higham_Theorem_11_1) (hLeibniz : Dieudonne_8_11_2)
     [NeZero d] {H : ℝ → 𝕄} (hH : IsTimeDepHamiltonian H) {w : ℝ} (hw0 : 0 ≤ w)
     (hw : w < 2 * π) (hC2 : IsC2Family H)
     (hwidth : ∀ s ∈ Icc (0 : ℝ) 1, HasEigenvalueDifferences (H s) w) :
@@ -130,7 +131,7 @@ theorem log_derivative_bounds
     rw [spectrum_exp (@hH s hs)] at hz
     obtain ⟨x, hx, rfl⟩ := hz
     exact ⟨x, hspectrum s hs hx, rfl⟩
-  obtain ⟨H₀, -, -, hunique, -, hb₀⟩ := walk_log hw0 hw ha hW harc hC2.exp
+  obtain ⟨H₀, -, -, hunique, -, hb₀⟩ := walk_log hHigham hLeibniz hw0 hw ha hW harc hC2.exp
   -- `H` is the logarithm of Lemma A.2, by its uniqueness.
   have heq : EqOn H₀ H (Icc (0 : ℝ) 1) := fun s hs ↦
     (hunique s hs (H s) (@hH s hs) (hspectrum s hs) rfl).symm
@@ -143,11 +144,13 @@ theorem log_derivative_bounds
 
 /-! ## The jumps (Lemma A.3(ii)) -/
 
-/-- First two lines of the display in the proof of Theorem 4.6, summed over `1 ≤ j ≤ T`.
+/-- Assuming DLMF 4.22.3 and Bhatia, Example X.4.2(v), the first two lines of the display in the
+proof of Theorem 4.6, summed over `1 ≤ j ≤ T`.
 Lemma A.3(ii) for `Ω = H`, with `W = e^{-iH}`, bounded by its suprema and integrated over each
 `[(j-1)/T, j/T]`, gives
 `Σ_j ‖Δ_j‖ ≤ (𝒩(w)‖H''‖∞ + 2𝒩'(w)‖W'‖∞‖H'‖∞ + (𝒩(w) - 𝒩(0))‖H'‖∞²)/T`. -/
-theorem jump_sum_le
+theorem jump_sum_le (dlmf_4_22_3 : DLMF_4_22_3)
+    (hExp : Bhatia_Example_X_4_2_v)
     [NeZero d] {T : ℕ} (hT : 1 ≤ T) {H : ℝ → 𝕄} (hH : IsTimeDepHamiltonian H) {w : ℝ}
     (hw0 : 0 ≤ w) (hw : w < 2 * π)
     (hwidth : ∀ s ∈ Icc (0 : ℝ) 1, HasEigenvalueDifferences (H s) w)
@@ -159,10 +162,10 @@ theorem jump_sum_le
   let F : ℝ → 𝕄 := fun s ↦ 𝒩ad (H s) (∂H s)
   let W : ℝ → 𝕄 := fun s ↦ exp (-I • H s)
   set C := 𝒩 w * ‖∂∂H‖∞ + 2 * deriv 𝒩 w * ‖∂W‖∞ * ‖∂H‖∞ + (𝒩 w - 𝒩 0) * ‖∂H‖∞ ^ 2
-  obtain ⟨hF, hb⟩ := end_value hw0 hw hC2 hH hwidth
-  have hN := 𝒩_nonneg_of_width hw0 hw
-  have hN' := deriv_𝒩_nonneg hw0 hw
-  have htail : 0 ≤ 𝒩 w - 𝒩 0 := sub_nonneg.mpr (𝒩_zero_le hw0 hw)
+  obtain ⟨hF, hb⟩ := (end_value dlmf_4_22_3) hExp hw0 hw hC2 hH hwidth
+  have hN := (𝒩_nonneg_of_width dlmf_4_22_3) hw0 hw
+  have hN' := (deriv_𝒩_nonneg dlmf_4_22_3) hw0 hw
+  have htail : 0 ≤ 𝒩 w - 𝒩 0 := sub_nonneg.mpr ((𝒩_zero_le dlmf_4_22_3) hw0 hw)
   have hH1 := hC2.deriv_contDiffOn.continuousOn
   have hH2 := hC2.continuousOn_deriv2
   have hW1 : ContinuousOn (∂W) (Icc (0 : ℝ) 1) := hC2.exp.deriv_contDiffOn.continuousOn
@@ -188,22 +191,10 @@ theorem jump_sum_le
   have hjump : ∀ j ∈ Finset.Icc 1 T, ‖Δ H T j‖ ≤ C / T ^ 2 := by
     intro j hj
     obtain ⟨hj1, hjT⟩ := Finset.mem_Icc.mp hj
-    have hj1' : (1 : ℝ) ≤ j := by exact_mod_cast hj1
-    have hjT' : (j : ℝ) ≤ T := by exact_mod_cast hjT
     unfold Δ
     set l : ℝ := ((j : ℝ) - 1) / T with hl_def
     set r : ℝ := (j : ℝ) / T with hr_def
-    have hl0 : 0 ≤ l := div_nonneg (by linarith) hTpos.le
-    have hr1 : r ≤ 1 := (div_le_one hTpos).2 hjT'
-    have hrl : r - l = 1 / T := by
-      rw [hl_def, hr_def]
-      field_simp
-      ring
-    have hlr : l ≤ r := by
-      have : (0 : ℝ) < 1 / T := by positivity
-      linarith
-    have hlI : l ∈ Icc (0 : ℝ) 1 := ⟨hl0, hlr.trans hr1⟩
-    have hrI : r ∈ Icc (0 : ℝ) 1 := ⟨hl0.trans hlr, hr1⟩
+    obtain ⟨hlI, hrI, hlr, hrl⟩ := sample_cell_bounds hj1 hjT
     -- First line of the display: `T ‖Δ_j‖ = ‖∫_l^r (𝒩([H,·])H')' ds‖`.
     have hintegral : F r - F l = ∫ s in l..r, ∂F s :=
       sub_eq_integral_deriv01 (hF.differentiableOn (by norm_num))
@@ -213,7 +204,7 @@ theorem jump_sum_le
       have hi := intervalIntegral.norm_integral_le_of_norm_le_const
         (f := ∂F) (C := C) (a := l) (b := r) (fun s hs ↦ hsup s (by
           rw [uIoc_of_le hlr] at hs
-          exact ⟨hl0.trans hs.1.le, hs.2.trans hr1⟩))
+          exact ⟨hlI.1.trans hs.1.le, hs.2.trans hrI.2⟩))
       rwa [abs_of_nonneg (sub_nonneg.2 hlr), hrl] at hi
     rw [norm_smul, Real.norm_of_nonneg (by positivity)]
     calc 1 / (T : ℝ) * ‖𝒩ad (H r) (∂H r) - 𝒩ad (H l) (∂H l)‖

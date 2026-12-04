@@ -33,8 +33,7 @@ local instance fullTurnNormedAlgebra : NormedAlgebra ℚ (Matrix (Fin 2) (Fin 2)
 /-- In (ii), every factor is `-1`: at `ω = 2π`, `e^{-iH(s)} = e^{-iθsZ/2} e^{-iπX} e^{iθsZ/2} = -1`.
 -/
 theorem full_turn_factor (θ s : ℝ) :
-    exp (-I • (((2 * Real.pi) / 2 : ℝ) •
-      (exp (-((θ * s / 2 * I)) • Z) * X * exp ((θ * s / 2 * I) • Z)))) =
+    exp (-I • hamiltonian (2 * Real.pi) θ s) =
       -(1 : Matrix (Fin 2) (Fin 2) ℂ) := by
   rw [sampled_factor]
   have hmiddle : exp ((-I * ((2 * Real.pi) / 2 : ℝ)) • X) =
@@ -53,8 +52,7 @@ theorem full_turn_factor (θ s : ℝ) :
 
 /-- In (ii), the `T`-step product is `W_T = (-1)^T`. -/
 theorem full_turn_stepProduct (θ : ℝ) (T : ℕ) :
-    stepProduct (fun s : ℝ ↦ ((2 * Real.pi) / 2 : ℝ) •
-      (exp (-((θ * s / 2 * I)) • Z) * X * exp ((θ * s / 2 * I) • Z))) T =
+    stepProduct (hamiltonian (2 * Real.pi) θ) T =
       ((-1 : ℂ) ^ T) • 1 := by
   unfold stepProduct sampleProduct orderedProduct
   simp_rw [full_turn_factor θ]
@@ -64,101 +62,46 @@ theorem full_turn_stepProduct (θ : ℝ) (T : ℕ) :
 
 /-- In (ii), the end phases of (2.5) multiply to `e^{-iH(1)/2} e^{iH(0)/2} = e^{-iθZ}`. -/
 theorem full_turn_end_phases (θ : ℝ) :
-    let H := fun s : ℝ ↦ ((2 * Real.pi) / 2 : ℝ) •
-      (exp (-((θ * s / 2 * I)) • Z) * X * exp ((θ * s / 2 * I) • Z))
+    let H := hamiltonian (2 * Real.pi) θ
     exp (-(I / 2) • H 1) * exp ((I / 2) • H 0) = exp (-(θ * I) • Z) := by
   dsimp only
-  -- `e^{-iH(1)/2} = e^{-iθZ/2} (-iX) e^{iθZ/2}`.
-  have hleft : exp (-(I / 2) • (((2 * Real.pi) / 2 : ℝ) •
-      (exp (-((θ / 2 * I)) • Z) * X * exp ((θ / 2 * I) • Z)))) =
-      exp (-((θ / 2 * I)) • Z) * ((-I) • X) * exp ((θ / 2 * I) • Z) := by
-    have hs := sampled_factor Real.pi θ 1
-    have hscale : -(I / 2) • (((2 * Real.pi) / 2 : ℝ) •
-        (exp (-((θ / 2 * I)) • Z) * X * exp ((θ / 2 * I) • Z))) =
-        -I • ((Real.pi / 2 : ℝ) •
-          (exp (-((θ / 2 * I)) • Z) * X * exp ((θ / 2 * I) • Z))) := by
-      ext i j
-      simp only [Matrix.smul_apply, Complex.real_smul, smul_eq_mul]
-      push_cast
-      ring
-    rw [hscale]
-    norm_num only [Complex.ofReal_one, mul_one] at hs
-    rw [hs]
-    rw [exp_involution X X_isHermitian X_mul_X,
-      Real.cos_pi_div_two, Real.sin_pi_div_two]
-    norm_num only [Complex.ofReal_zero, Complex.ofReal_one, zero_smul, one_smul,
-      zero_sub, one_mul]
-    simp only [mul_one, neg_smul]
-  -- `e^{iH(0)/2} = iX`.
-  have hright : exp ((I / 2) • (((2 * Real.pi) / 2 : ℝ) • X)) = I • X := by
-    rw [show (I / 2) • (((2 * Real.pi) / 2 : ℝ) • X) =
-        (I * ((Real.pi / 2 : ℝ) : ℂ)) • X by
-      ext i j
-      simp only [Matrix.smul_apply, Complex.real_smul, smul_eq_mul]
-      push_cast
-      ring]
-    rw [show I * (((Real.pi / 2 : ℝ) : ℂ)) =
-        -I * ((-Real.pi / 2 : ℝ) : ℂ) by
-      push_cast
-      ring]
-    rw [exp_involution X X_isHermitian X_mul_X,
-      show -Real.pi / 2 = -(Real.pi / 2) by ring,
-      Real.cos_neg, Real.sin_neg, Real.cos_pi_div_two, Real.sin_pi_div_two]
-    simp
-  -- `X e^{iθZ/2} = e^{-iθZ/2} X`, as `X` and `Z` anticommute.
-  have hmove : X * exp ((θ / 2 * I) • Z) = exp (-((θ / 2 * I)) • Z) * X := by
-    have hXZ : X * Z = -(Z * X) :=
-      eq_neg_of_add_eq_zero_left X_mul_Z_add_Z_mul_X
-    have hpos : (θ : ℂ) / 2 * I = -I * ((-θ / 2 : ℝ) : ℂ) := by
-      push_cast
-      ring
-    have hneg : -((θ : ℂ) / 2 * I) = -I * ((θ / 2 : ℝ) : ℂ) := by
-      push_cast
-      ring
-    conv_lhs => rw [hpos]
-    conv_rhs => rw [hneg]
-    rw [exp_involution Z Z_isHermitian Z_mul_Z,
-      exp_involution Z Z_isHermitian Z_mul_Z,
-      show -θ / 2 = -(θ / 2) by ring,
-      Real.cos_neg, Real.sin_neg]
-    simp only [mul_sub, mul_smul_comm, mul_one, sub_mul, smul_mul_assoc, one_mul]
-    rw [hXZ]
-    ext i j
-    simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.neg_apply,
-      smul_eq_mul]
-    push_cast
-    ring
-  -- So the product is `e^{-iθZ/2} X e^{iθZ/2} X = e^{-iθZ/2} e^{-iθZ/2} = e^{-iθZ}`.
-  norm_num only [Nat.cast_one, Nat.cast_zero, Complex.ofReal_one, Complex.ofReal_zero,
-    mul_one, mul_zero, zero_div, zero_mul, neg_zero, zero_smul,
-    NormedSpace.exp_zero, one_mul] at ⊢
-  rw [hleft, hright]
-  simp only [mul_assoc, smul_mul_assoc, mul_smul_comm, smul_smul]
-  rw [show I * (-I) = 1 by simp, one_smul, ← mul_assoc X, hmove,
-    mul_assoc, X_mul_X, mul_one,
-    ← NormedSpace.exp_add_of_commute (Commute.refl (-((θ / 2 * I)) • Z)), ← add_smul]
-  congr 2
-  ring
+  rw [exp_smul_hamiltonian, exp_smul_hamiltonian]
+  simp only [Complex.ofReal_one, Complex.ofReal_zero, mul_one, mul_zero, zero_div,
+    zero_mul, neg_zero, zero_smul, NormedSpace.exp_zero, one_mul]
+  have hn : -(I / 2) * (((2 * Real.pi) / 2 : ℝ) : ℂ) = -I * ((Real.pi / 2 : ℝ) : ℂ) := by
+    push_cast; ring
+  have hp : (I / 2) * (((2 * Real.pi) / 2 : ℝ) : ℂ) = -I * ((-Real.pi / 2 : ℝ) : ℂ) := by
+    push_cast; ring
+  rw [hn, hp, exp_involution X X_isHermitian X_mul_X,
+    exp_involution X X_isHermitian X_mul_X]
+  simp only [neg_div, Real.cos_neg, Real.sin_neg, Real.cos_pi_div_two,
+    Real.sin_pi_div_two, Complex.ofReal_zero, zero_smul, Complex.ofReal_neg,
+    Complex.ofReal_one, mul_one, mul_neg, neg_smul, zero_sub, neg_neg]
+  have hXZ : X * Z * X = -Z := by
+    rw [eq_neg_of_add_eq_zero_left X_mul_Z_add_Z_mul_X, neg_mul, mul_assoc, X_mul_X, mul_one]
+  have hx : X * exp ((θ / 2 * I) • Z) * X = exp (-(θ / 2 * I) • Z) := by
+    have h := Matrix.exp_conj X ((θ / 2 * I) • Z) (IsUnit.of_mul_eq_one X X_mul_X)
+    rw [Matrix.inv_eq_left_inv X_mul_X, mul_smul_comm, smul_mul_assoc, hXZ, smul_neg,
+      ← neg_smul] at h
+    exact h.symm
+  simp only [neg_mul, mul_smul_comm, smul_mul_assoc, smul_neg, smul_smul,
+    Complex.I_mul_I, neg_one_smul, neg_neg]
+  rw [mul_assoc, mul_assoc, ← mul_assoc X, hx]
+  simp only [neg_smul]
+  rw [← NormedSpace.exp_add_of_commute (Commute.refl _)]
+  congr 1
+  module
 
-/-- In (ii), `V(T) = (-1)^T e^{-iθZ}`, by (2.5). -/
+/-- Assuming Dieudonné (10.5.4), in (ii), `V(T) = (-1)^T e^{-iθZ}`, by (2.5). -/
 theorem full_turn_product (dieudonne_10_5_4 : Dieudonne_10_5_4)
     (θ : ℝ) (T : ℕ) (hT : 1 ≤ T) :
-    let H := fun s : ℝ ↦ ((2 * Real.pi) / 2 : ℝ) •
-      (exp (-(θ * s / 2 * I) • Z) * X * exp ((θ * s / 2 * I) • Z))
+    let H := hamiltonian (2 * Real.pi) θ
     roundedEvolution H T T = ((-1 : ℂ) ^ T) • exp (-(θ * I) • Z) := by
   intro H
-  have hH : IsTimeDepHamiltonian H := by
-    intro s _
-    have h : exp ((θ * s / 2 * I) • Z) = star (exp (-(θ * s / 2 * I) • Z)) := by
-      simp [NormedSpace.star_exp, star_smul, show star Z = Z from Z_isHermitian]
-    change IsHermitian (((2 * Real.pi) / 2 : ℝ) • _)
-    rw [h]
-    exact (IsSelfAdjoint.all ((2 * Real.pi) / 2 : ℝ)).smul
-      (X_isHermitian.isSelfAdjoint.conjugate _)
-  rw [roundedEvolution_end dieudonne_10_5_4 hH hT, full_turn_stepProduct θ T]
+  rw [rounded_endpoint_phases dieudonne_10_5_4 (2 * Real.pi) θ hT,
+    full_turn_stepProduct θ T]
   rw [mul_smul_comm, smul_mul_assoc]
   simp only [mul_one]
-  dsimp only [H]
   rw [full_turn_end_phases]
 
 /-- For a Hermitian involution `A`, `e^{-irA} = (-1)^T e^{-i(r - πT)A}`, as `e^{-iπA} = -1`. -/
@@ -205,10 +148,8 @@ theorem full_turn_exp_sub_tendsto_zero (θ : ℝ) :
     (Matrix.mem_unitaryGroup_iff.mpr (by rw [show star (A T) = A T from hA.1]; exact hA.2))
   have hgen : (-I / 2) • ((2 * Real.pi * T) • X - θ • Z) =
       (-I * (r T : ℂ)) • A T := by
-    ext i j
-    simp only [A, Matrix.smul_apply, Matrix.sub_apply, Complex.real_smul, smul_eq_mul]
-    push_cast
-    field_simp [Complex.ofReal_ne_zero.mpr hr]
+    simp only [A, ← Complex.coe_smul, smul_sub, smul_smul]
+    match_scalars <;> field_simp [Complex.ofReal_ne_zero.mpr hr]
   rw [hgen, full_turn_axis_split _ hA.1 hA.2, ← smul_sub, norm_smul]
   simp only [norm_pow, norm_neg, norm_one, one_pow, one_mul]
   rw [exp_involution _ hA.1 hA.2]
@@ -227,28 +168,29 @@ theorem full_turn_exp_sub_tendsto_zero (θ : ℝ) :
 /-- The last equality in (ii): `‖e^{-iaZ} - 1‖ = 2|sin(a/2)|`. -/
 theorem Z_rotation_distance (a : ℝ) :
     ‖exp (-(a * I) • Z) - 1‖ = 2 * |Real.sin (a / 2)| := by
-  have hZ : (-(a * I)) • Z = Matrix.diagonal ![I * ((-a : ℝ) : ℂ), I * (a : ℂ)] := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Z, mul_comm]
-  have hn : ∀ i, ‖(exp ![I * ((-a : ℝ) : ℂ), I * (a : ℂ)] - 1 : Fin 2 → ℂ) i‖ =
-      2 * |Real.sin (a / 2)| := by
-    intro i
-    rw [Pi.exp_def]
-    fin_cases i
-    · simpa [← Complex.exp_eq_exp_ℂ, neg_div, abs_mul] using
-        Complex.norm_exp_I_mul_ofReal_sub_one (-a)
-    · simpa [← Complex.exp_eq_exp_ℂ, abs_mul] using
-        Complex.norm_exp_I_mul_ofReal_sub_one a
-  rw [hZ, Matrix.exp_diagonal, ← Matrix.diagonal_one, Matrix.diagonal_sub,
-    Matrix.l2_opNorm_diagonal]
-  exact le_antisymm ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ (hn i).le)
-    ((hn 0).symm.le.trans (norm_le_pi_norm _ 0))
+  rw [show -(a * I) = -I * (a : ℂ) by ring, exp_involution Z Z_isHermitian Z_mul_Z]
+  have he : I • ((Real.cos a : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
+      (I * Real.sin a) • Z - 1) = Real.sin a • Z + (I * (Real.cos a - 1)) • 1 := by
+    simp only [← Complex.coe_smul]
+    match_scalars <;> ring_nf
+    simp [Complex.I_sq]
+  have hi (A : Matrix (Fin 2) (Fin 2) ℂ) : ‖I • A‖ = ‖A‖ := by
+    rw [norm_smul, Complex.norm_I, one_mul]
+  rw [← hi, he, show Real.sin a • Z = (0 : ℝ) • X + Real.sin a • Z by simp]
+  rw [show (I * ((Real.cos a : ℂ) - 1)) = I * ((Real.cos a - 1 : ℝ) : ℂ) by push_cast; rfl,
+    xz_imaginary_norm]
+  simp only [zero_smul, zero_add, norm_smul, Real.norm_eq_abs, norm_Z, mul_one, sq_abs]
+  have hc := Real.cos_two_mul' (a / 2)
+  rw [show 2 * (a / 2) = a by ring] at hc
+  have hs : Real.sin a ^ 2 + (Real.cos a - 1) ^ 2 = (2 * Real.sin (a / 2)) ^ 2 := by
+    nlinarith [Real.sin_sq_add_cos_sq a, Real.sin_sq_add_cos_sq (a / 2)]
+  rw [hs, Real.sqrt_sq_eq_abs, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
 
-/-- The display in (ii):
+/-- Assuming Dieudonné (10.5.4), the display in (ii):
 `‖V(T) - U(T)‖ = ‖(-1)^T e^{-iθZ/2} - e^{-i(2πTX-θZ)/2}‖ → ‖e^{-iθZ/2} - 1‖ = 2|sin(θ/4)|`, from the
 first opening display at `ω = 2π`. -/
 theorem full_turn_error_limit (dieudonne_10_5_4 : Dieudonne_10_5_4) (θ : ℝ) :
-    let H := fun s : ℝ ↦ ((2 * Real.pi) / 2 : ℝ) •
-      (exp (-(θ * s / 2 * I) • Z) * X * exp ((θ * s / 2 * I) • Z))
+    let H := hamiltonian (2 * Real.pi) θ
     (∀ T : ℕ, 0 < (T : ℝ) → evolution H T T = exp (-(θ / 2 * I) • Z) *
       exp ((-I / 2) • ((2 * Real.pi * T) • X - θ • Z))) →
     Tendsto (fun T : ℕ ↦ ‖roundedEvolution H T T - evolution H T T‖)

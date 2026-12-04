@@ -30,9 +30,9 @@ variable {d : ℕ}
 
 local notation "𝕄" => Matrix (Fin d) (Fin d) ℂ
 
-/-- Substituting `z = x/2` in DLMF 4.22.5 gives
+/-- Assuming DLMF 4.22.5, substituting `z = x/2` gives
 `-𝒩₀(x) = ∑_{m ≥ 1} (-1)^{m+1} 2/(4π²m² - x²)` for `x ≠ 0`. -/
-theorem cellCenter_partialFractions_ne_zero
+theorem cellCenter_partialFractions_ne_zero (dlmf_4_22_5 : DLMF_4_22_5)
     {x : ℝ} (hx0 : x ≠ 0) (hx : |x| < 2 * π) :
     -cellMultiplier 0 x = ((∑' m : ℕ,
       (-1 : ℝ) ^ m * (2 / ((2 * π * (m + 1 : ℝ)) ^ 2 - x ^ 2))) : ℝ) := by
@@ -71,13 +71,8 @@ def cellCenterCoeff (k : ℕ) : ℝ :=
 /-- Each alternating coefficient is absolutely summable. -/
 theorem summable_cellCenterCoeff (k : ℕ) :
     Summable (fun m : ℕ ↦
-      (-1 : ℝ) ^ m * (2 / (2 * π * (m + 1 : ℝ)) ^ (2 * k + 2))) := by
-  apply (summable_multiplierEvenCoeff k).of_norm_bounded
-  intro m
-  simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
-    Real.norm_eq_abs, abs_of_nonneg (by positivity :
-      0 ≤ 2 / (2 * π * (m + 1 : ℝ)) ^ (2 * k + 2))]
-  exact le_rfl
+      (-1 : ℝ) ^ m * (2 / (2 * π * (m + 1 : ℝ)) ^ (2 * k + 2))) :=
+  (summable_multiplierEvenCoeff k).alternating
 
 /-- Each coefficient is an alternating sum with decreasing terms and so nonnegative. -/
 theorem cellCenterCoeff_nonneg (k : ℕ) : 0 ≤ cellCenterCoeff k := by
@@ -91,17 +86,11 @@ theorem cellCenterCoeff_nonneg (k : ℕ) : 0 ≤ cellCenterCoeff k := by
 /-- The absolute value of a cosecant coefficient is bounded by the unsigned pole sum. -/
 theorem abs_cellCenterCoeff_le (k : ℕ) :
     |cellCenterCoeff k| ≤ multiplierEvenCoeff k := by
-  have hs := (summable_cellCenterCoeff k).norm
-  calc
-    |cellCenterCoeff k| ≤ ∑' m : ℕ,
-        ‖(-1 : ℝ) ^ m * (2 / (2 * π * (m + 1 : ℝ)) ^ (2 * k + 2))‖ :=
-      norm_tsum_le_tsum_norm hs
-    _ = multiplierEvenCoeff k := by
-      apply tsum_congr
-      intro m
-      simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
-        Real.norm_eq_abs, abs_of_nonneg (by positivity :
-        0 ≤ 2 / (2 * π * (m + 1 : ℝ)) ^ (2 * k + 2))]
+  rw [abs_of_nonneg (cellCenterCoeff_nonneg k)]
+  apply (summable_cellCenterCoeff k).tsum_le_tsum _ (summable_multiplierEvenCoeff k)
+  intro m
+  apply mul_le_of_le_one_left (by positivity)
+  simpa using le_abs_self ((-1 : ℝ) ^ m)
 
 /-- The cosecant Taylor series converges inside the first pair of poles. -/
 theorem summable_cellCenterCoeff_power {x : ℝ} (hx : |x| < 2 * π) :
@@ -166,9 +155,10 @@ theorem cellCenterCoeff_zero : cellCenterCoeff 0 = 1 / 24 := by
   rw [hodd, htotal] at hsplit hasplit
   linarith
 
-/-- For `|x| < 2π`, the series `∑ₖ cellCenterCoeff k · x^{2k}` sums to `-𝒩₀(x)`, also at
+/-- Assuming DLMF 4.22.5, for `|x| < 2π`, the series `∑ₖ cellCenterCoeff k · x^{2k}` sums to
+`-𝒩₀(x)`, also at
 `x = 0`. -/
-theorem cellCenterCoeff_series_eq
+theorem cellCenterCoeff_series_eq (dlmf_4_22_5 : DLMF_4_22_5)
     {x : ℝ} (hx : |x| < 2 * π) :
     ((∑' k : ℕ, cellCenterCoeff k * x ^ (2 * k)) : ℝ) = -cellMultiplier 0 x := by
   by_cases hx0 : x = 0
@@ -178,7 +168,7 @@ theorem cellCenterCoeff_series_eq
     · intro k hk
       simp [zero_pow (by omega : 2 * k ≠ 0)]
   · rw [cellCenterCoeff_power_eq_partialFractions hx]
-    exact (cellCenter_partialFractions_ne_zero hx0 hx).symm
+    exact ((cellCenter_partialFractions_ne_zero dlmf_4_22_5) hx0 hx).symm
 
 /-- `-𝒩₀(w) = c₀`, the constant of Appendix B. -/
 theorem neg_cellMultiplier_zero_eq_c₀ (w : ℝ) :
@@ -188,15 +178,17 @@ theorem neg_cellMultiplier_zero_eq_c₀ (w : ℝ) :
     norm_num [cellMultiplier, c₀]
   · simp [cellMultiplier, c₀, hw]
 
-/-- The alternating cosecant series gives `c₀(w) ≥ 0` for `0 ≤ w < 2π`. -/
-theorem c₀_nonneg_of_width
+/-- Assuming DLMF 4.22.5, the sum of the center series at width `w` is `c₀(w)`. -/
+theorem cellCenterCoeff_sum (dlmf_4_22_5 : DLMF_4_22_5) {w : ℝ}
+    (hw0 : 0 ≤ w) (hw : w < 2 * π) :
+    (∑' k, cellCenterCoeff k * w ^ (2 * k)) = c₀ w :=
+  Complex.ofReal_injective ((cellCenterCoeff_series_eq dlmf_4_22_5
+    (by rwa [abs_of_nonneg hw0])).trans (neg_cellMultiplier_zero_eq_c₀ w))
+
+/-- Assuming DLMF 4.22.5, the alternating cosecant series gives `c₀(w) ≥ 0` for `0 ≤ w < 2π`. -/
+theorem c₀_nonneg_of_width (dlmf_4_22_5 : DLMF_4_22_5)
     {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π) : 0 ≤ c₀ w := by
-  have habs : |w| < 2 * π := by rwa [abs_of_nonneg hw0]
-  have heq : ((∑' k : ℕ, cellCenterCoeff k * w ^ (2 * k) : ℝ) : ℂ) = (c₀ w : ℂ) :=
-    (cellCenterCoeff_series_eq habs).trans (neg_cellMultiplier_zero_eq_c₀ w)
-  have hreal : (∑' k : ℕ, cellCenterCoeff k * w ^ (2 * k)) = c₀ w :=
-    Complex.ofReal_injective heq
-  rw [← hreal]
+  rw [← cellCenterCoeff_sum dlmf_4_22_5 hw0 hw]
   exact tsum_nonneg fun k ↦
     mul_nonneg (cellCenterCoeff_nonneg k) (pow_nonneg hw0 (2 * k))
 
@@ -212,68 +204,35 @@ theorem κ_nonneg_of_width {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π) : 0 ≤ �
 def cellCenterSeriesOp (Ω E : 𝕄) : 𝕄 :=
   ∑' k : ℕ, (cellCenterCoeff k : ℂ) • (adL Ω ^ (2 * k)) E
 
-/-- Absolute convergence of the center commutator series follows from its scalar majorant. -/
-theorem summable_norm_cellCenterSeriesOp [NeZero d] {Ω E : 𝕄} (hΩ : IsHermitian Ω)
-    {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π)
-    (hwidth : HasEigenvalueDifferences Ω w) :
-    Summable (fun k : ℕ ↦ ‖(cellCenterCoeff k : ℂ) • (adL Ω ^ (2 * k)) E‖) := by
-  exact summable_norm_adL_series cellCenterCoeff_nonneg (norm_adL_le_width hΩ hw0 hwidth)
-    (summable_cellCenterCoeff_power (by rwa [abs_of_nonneg hw0]))
-
-/-- Equation (A.1) for the series of `-𝒩₀`. -/
-theorem norm_cellCenterSeriesOp_le [NeZero d] {Ω E : 𝕄} (hΩ : IsHermitian Ω)
-    {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π)
-    (hwidth : HasEigenvalueDifferences Ω w) :
-    ‖cellCenterSeriesOp Ω E‖ ≤ (∑' k, cellCenterCoeff k * w ^ (2 * k)) * ‖E‖ := by
-  exact norm_adL_series_le cellCenterCoeff_nonneg (norm_adL_le_width hΩ hw0 hwidth)
-    (summable_cellCenterCoeff_power (by rwa [abs_of_nonneg hw0]))
-
-/-- In an eigenbasis, each entry of the matrix series is its scalar power series. -/
-theorem cellCenterSeriesOp_eigenbasis_entry [NeZero d] {Ω E : 𝕄}
-    (hΩ : IsHermitian Ω) {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π)
-    (hwidth : HasEigenvalueDifferences Ω w) (p q : Fin d) :
-    let U : 𝕄 := hΩ.eigenvectorUnitary
-    (star U * cellCenterSeriesOp Ω E * U) p q =
-      (∑' k : ℕ, cellCenterCoeff k *
-        (hΩ.eigenvalues p - hΩ.eigenvalues q) ^ (2 * k) : ℝ) *
-          (star U * E * U) p q := by
-  exact adL_series_eigenbasis_entry hΩ
-    (summable_norm_cellCenterSeriesOp hΩ hw0 hw hwidth (E := E)).of_norm p q
-
-/-- Lemma A.1(ii), first bound: `‖Y(0)‖ = ‖𝒩₀([Ω,·])D‖ ≤ -𝒩₀(w) ‖D‖ = c₀ ‖D‖`. -/
-theorem norm_cellCenter_le [NeZero d] {w : ℝ}
+/-- Assuming DLMF 4.22.5, Lemma A.1(ii), first bound: `‖Y(0)‖ = ‖𝒩₀([Ω,·])D‖ ≤ -𝒩₀(w) ‖D‖ = c₀ ‖D‖`.
+-/
+theorem norm_cellCenter_le (dlmf_4_22_5 : DLMF_4_22_5)
+    [NeZero d] {w : ℝ}
     (hw0 : 0 ≤ w) (hw : w < 2 * π) {Ω : 𝕄} (hΩ : IsHermitian Ω)
     (hwidth : HasEigenvalueDifferences Ω w) (D : 𝕄) :
     ‖cellGuess Ω hΩ D 0‖ ≤ c₀ w * ‖D‖ := by
+  have hs := summable_cellCenterCoeff_power (by rwa [abs_of_nonneg hw0] : |w| < 2 * π)
+  have hnorm := norm_adL_le_width hΩ hw0 hwidth
+  have hseries := (summable_norm_adL_series cellCenterCoeff_nonneg hnorm hs (E := D)).of_norm
   let U : 𝕄 := hΩ.eigenvectorUnitary
   let F : 𝕄 := Matrix.of fun p q ↦
     cellMultiplier 0 (hΩ.eigenvalues p - hΩ.eigenvalues q) * (star U * D * U) p q
   have hkey : star U * cellCenterSeriesOp Ω D * U = -F := by
     ext p q
     have hx := abs_eigenvalues_sub_lt_two_pi hΩ hw hwidth p q
-    rw [cellCenterSeriesOp_eigenbasis_entry hΩ hw0 hw hwidth,
-      cellCenterCoeff_series_eq hx]
+    rw [show (star U * cellCenterSeriesOp Ω D * U) p q = _ from
+      adL_series_eigenbasis_entry hΩ hseries p q,
+      (cellCenterCoeff_series_eq dlmf_4_22_5) hx]
     simp [F, U]
-  have hU : star U * U = 1 :=
-    Matrix.mem_unitaryGroup_iff'.mp hΩ.eigenvectorUnitary.property
-  have hU' : U * star U = 1 := mul_eq_one_comm.mp hU
-  have heq : U * F * star U = -cellCenterSeriesOp Ω D := by
-    have he : U * (star U * cellCenterSeriesOp Ω D * U) * star U =
-        cellCenterSeriesOp Ω D := by
-      rw [show U * (star U * cellCenterSeriesOp Ω D * U) * star U =
-        (U * star U) * cellCenterSeriesOp Ω D * (U * star U) by noncomm_ring,
-        hU', one_mul, mul_one]
-    rw [hkey, mul_neg, neg_mul] at he
-    simpa only [neg_neg] using congrArg Neg.neg he
-  have hc : (∑' k, cellCenterCoeff k * w ^ (2 * k)) = c₀ w := by
-    apply Complex.ofReal_injective
-    exact (cellCenterCoeff_series_eq (by rwa [abs_of_nonneg hw0])).trans
-      (neg_cellMultiplier_zero_eq_c₀ w)
+  have hU : IsUnitary U := hΩ.eigenvectorUnitary.property
+  have hF : ‖F‖ = ‖cellCenterSeriesOp Ω D‖ := by
+    rw [← norm_neg F, ← hkey, norm_unitary_mul_mul _ (Unitary.star_mem hU) hU]
   change ‖U * F * star U‖ ≤ _
   calc
-    ‖U * F * star U‖ = ‖cellCenterSeriesOp Ω D‖ := by rw [heq, norm_neg]
+    ‖U * F * star U‖ = ‖cellCenterSeriesOp Ω D‖ := by
+      rw [norm_unitary_conj_eq F hU, hF]
     _ ≤ (∑' k, cellCenterCoeff k * w ^ (2 * k)) * ‖D‖ :=
-      norm_cellCenterSeriesOp_le hΩ hw0 hw hwidth
-    _ = c₀ w * ‖D‖ := by rw [hc]
+      norm_adL_series_le cellCenterCoeff_nonneg hnorm hs
+    _ = c₀ w * ‖D‖ := by rw [cellCenterCoeff_sum dlmf_4_22_5 hw0 hw]
 
 end RoundedClocks

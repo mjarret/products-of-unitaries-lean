@@ -7,7 +7,7 @@ module
 
 public import RoundedClocks.Appendix.JacobiTelescope
 public import RoundedClocks.Citations
-public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
+public import Mathlib.Analysis.Calculus.FDeriv.Extend
 
 /-! # Equation (A.2): termwise differentiation of a commutator series
 
@@ -143,13 +143,10 @@ theorem adL_series_deriv_majorant [NeZero d] {c : ℕ → ℝ}
       _ ≤ 2 * c n * n * w ^ (n - 1) * ‖Ω' t‖ * ‖A t‖ :=
         norm_powDeriv_series_term_le hw0 (hc n) (ha t ht) n
       _ ≤ 2 * c n * n * w ^ (n - 1) * max P 0 * max M 0 := by
-        have hn : 0 ≤ 2 * c n * (n : ℝ) * w ^ (n - 1) :=
-          mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (hc n))
-            (Nat.cast_nonneg n)) (pow_nonneg hw0 _)
-        exact mul_le_mul
-          (mul_le_mul_of_nonneg_left ((hP t ht).trans (le_max_left _ _)) hn)
-          ((hM t ht).trans (le_max_left _ _)) (norm_nonneg _)
-          (mul_nonneg hn (le_max_right _ _))
+        have hcn := hc n
+        gcongr
+        · exact (hP t ht).trans (le_max_left _ _)
+        · exact (hM t ht).trans (le_max_left _ _)
       _ = _ := by ring
   rw [smul_add]
   exact (norm_add_le _ _).trans (add_le_add hpow hins)
@@ -186,39 +183,6 @@ theorem continuousOn_adL_series_deriv [NeZero d] {c : ℕ → ℝ}
     exact ((hpow (n - 1 - j)).clm_comp hL').clm_comp (hpow j)
   exact ((hpow n).clm_apply hA' |>.add (hP.clm_apply hA)).const_smul _
 
-/-! ## From a countable exceptional set to every point -/
-
-/-- A continuous `f` whose derivative at all but countably many points of `[a,b]` is a continuous
-`g` has derivative `g` at every point of `[a,b]`, one-sided at `a` and `b`. -/
-theorem hasDerivWithinAt_of_derivativeOffCountable {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {f g : ℝ → E} {a b : ℝ}
-    (hab : a ≤ b) (hf : ContinuousOn f (Icc a b))
-    (hg : ContinuousOn g (Icc a b)) (hd : DerivativeOffCountable f g a b) :
-    ∀ t ∈ Icc a b, HasDerivWithinAt f (g t) (Icc a b) t := by
-  let G : ℝ → E := fun t ↦ g (projIcc a b hab t)
-  have hG : Continuous G := hg.restrict.comp continuous_projIcc
-  have he (t : ℝ) (ht : t ∈ Icc a b) : G t = g t := by
-    simp only [G, projIcc_of_mem hab ht]
-  obtain ⟨D, hD, hd⟩ := hd
-  have hprim (t : ℝ) (ht : t ∈ Icc a b) :
-      (∫ x in a..t, G x) = f t - f a := by
-    apply MeasureTheory.integral_eq_of_hasDerivAt_off_countable_of_le f G ht.1 hD
-    · exact hf.mono (Icc_subset_Icc le_rfl ht.2)
-    · intro x hx
-      have hx' : x ∈ Icc a b := ⟨hx.1.1.le, hx.1.2.le.trans ht.2⟩
-      rw [he x hx']
-      exact (hd x hx' hx.2).hasDerivAt
-        (Icc_mem_nhds hx.1.1 (hx.1.2.trans_le ht.2))
-    · exact hG.intervalIntegrable _ _
-  intro t ht
-  have hp := (intervalIntegral.integral_hasDerivAt_right
-    (hG.intervalIntegrable a t) hG.stronglyMeasurable.stronglyMeasurableAtFilter
-    hG.continuousAt).hasDerivWithinAt (s := Icc a b)
-  have hp' := hp.add_const (f a)
-  rw [he t ht] at hp'
-  exact hp'.congr (fun x hx ↦ by rw [hprim x hx]; abel)
-    (by rw [hprim t ht]; abel)
-
 /-- The series `∑ cₙ [Ω(t),·]ⁿ A(t)` is continuous for `t ∈ [a,b]`. -/
 theorem continuousOn_adL_series [NeZero d] {c : ℕ → ℝ}
     (hc : ∀ n, 0 ≤ c n) {w a b : ℝ}
@@ -250,13 +214,26 @@ theorem hasDerivWithinAt_tsum_Icc
     (hG : ContinuousOn (fun t ↦ ∑' n, g n t) (Icc a b)) :
     ∀ t ∈ Icc a b, HasDerivWithinAt (fun t ↦ ∑' n, f n t)
       (∑' n, g n t) (Icc a b) t := by
-  refine hasDerivWithinAt_of_derivativeOffCountable hab hF hG
-    ⟨{a, b}, (Set.toFinite {a, b}).countable, fun t ht hnot ↦ ?_⟩
-  have htI : t ∈ Ioo a b :=
-    ⟨lt_of_le_of_ne ht.1 fun h ↦ hnot (by simp [h]), lt_of_le_of_ne ht.2 fun h ↦ hnot (by simp [h])⟩
-  exact (hasDerivAt_tsum_of_isPreconnected hu isOpen_Ioo isPreconnected_Ioo
-    (fun n y hy ↦ (hd n y (Ioo_subset_Icc_self hy)).hasDerivAt (Icc_mem_nhds hy.1 hy.2))
-    (fun n y hy ↦ hb n y (Ioo_subset_Icc_self hy)) htI (hs t ht) htI).hasDerivWithinAt
+  rcases hab.eq_or_lt with rfl | hab
+  · intro t ht
+    exact HasFDerivWithinAt.of_subsingleton (by simp)
+  have hder t (ht : t ∈ Ioo a b) :=
+    hasDerivAt_tsum_of_isPreconnected hu isOpen_Ioo isPreconnected_Ioo
+      (fun n y hy ↦ (hd n y (Ioo_subset_Icc_self hy)).hasDerivAt (Icc_mem_nhds hy.1 hy.2))
+      (fun n y hy ↦ hb n y (Ioo_subset_Icc_self hy)) ht (hs t (Ioo_subset_Icc_self ht)) ht
+  intro t ht
+  have hcont := (ContinuousLinearMap.smulRightL ℝ ℝ 𝕄 1).continuous.comp_continuousOn hG
+  have hlim := (hcont t ht).mono Ioo_subset_Icc_self
+  have heq : (fun y ↦ fderiv ℝ (fun t ↦ ∑' n, f n t) y) =ᶠ[𝓝[Ioo a b] t]
+      (fun y ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (∑' n, g n y)) := by
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    exact (hder y hy).hasFDerivAt.fderiv
+  have h := hasFDerivWithinAt_closure_of_tendsto_fderiv
+    (fun y hy ↦ (hder y hy).differentiableAt.differentiableWithinAt)
+    (convex_Ioo a b) isOpen_Ioo
+    (by rw [closure_Ioo hab.ne]; exact fun y hy ↦ (hF y hy).mono Ioo_subset_Icc_self)
+    (hlim.congr' heq.symm)
+  simpa [closure_Ioo hab.ne, ContinuousLinearMap.smulRightL_apply_apply] using h.hasDerivWithinAt
 
 /-- The first line of (A.2):
 `(g([Ω,·])A)' = g([Ω,·])A' + ∑ₙ cₙ ∑_{k<n} [Ω,·]^k [Ω', [Ω,·]^{n-1-k} A]`, for `g(x) = ∑ cₙ xⁿ`
@@ -300,8 +277,10 @@ theorem norm_adL_series_deriv_le [NeZero d] {c : ℕ → ℝ} (hc : ∀ n, 0 ≤
   exact (norm_add_le _ _).trans
     (add_le_add (norm_adL_series_le hc ha hs) (norm_powDeriv_series_le hc hw0 ha hs'))
 
-/-- `𝒩'(w) = ∑ n νₙ w^{n-1}` for `0 ≤ w < 2π`: the `g'(w)` of (A.2) for `g = 𝒩`. -/
-theorem deriv_𝒩_eq_tsum {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π) :
+/-- Assuming DLMF 4.22.3, `𝒩'(w) = ∑ n νₙ w^{n-1}` for `0 ≤ w < 2π`: the `g'(w)` of (A.2) for `g =
+𝒩`. -/
+theorem deriv_𝒩_eq_tsum (dlmf_4_22_3 : DLMF_4_22_3)
+    {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π) :
     deriv 𝒩 w = ∑' n : ℕ, multiplierCoeff n * n * w ^ (n - 1) := by
   obtain ⟨r, hwr, hr⟩ := exists_between hw
   have hr0 : 0 ≤ r := hw0.trans hwr.le
@@ -325,7 +304,7 @@ theorem deriv_𝒩_eq_tsum {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π) :
     (summable_multiplierCoeff_power (by rwa [abs_of_nonneg hw0])) hwI
   have heq : 𝒩 =ᶠ[𝓝 w] (fun t ↦ ∑' n, f n t) := by
     filter_upwards [Ioo_mem_nhds hwI.1 hwI.2] with t ht
-    exact (multiplierCoeff_series_eq t ((abs_lt.mpr ht).trans hr)).symm
+    exact ((multiplierCoeff_series_eq dlmf_4_22_3) t ((abs_lt.mpr ht).trans hr)).symm
   exact (hreal.congr_of_eventuallyEq heq).deriv
 
 end RoundedClocks

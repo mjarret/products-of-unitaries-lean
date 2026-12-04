@@ -10,7 +10,6 @@ public import RoundedClocks.Preliminaries
 public import RoundedClocks.Appendix.ConstantsArc
 public import RoundedClocks.Appendix.ConstantsPi
 public import RoundedClocks.Appendix.LogarithmIntegral
-public import RoundedClocks.Appendix.LogarithmEstimates
 public import RoundedClocks.Appendix.CellFamily
 public import RoundedClocks.Appendix.CellCenterBound
 public import RoundedClocks.Appendix.CellGrowth
@@ -30,7 +29,7 @@ The supporting lemmas are in `RoundedClocks/Appendix/`.
 * Preamble of Appendix A (`PositiveSeries.lean`, `MatrixSeries.lean`, `SeriesDerivative.lean`).
   `‖[Ω,A]‖ ≤ w ‖A‖`: `norm_adL_le_width`. Equation (A.1): `norm_adL_series_le`.
   `([Ω,·]ⁿA)_pq = (λ_p - λ_q)ⁿ A_pq`: `adL_pow_eigenbasis_entry`. Partial fractions of the
-  cotangent, `𝒩(x) = ∑ 2/(4π²m² - x²)`: `𝒩_eq_partialFractions`, from `dlmf_4_22_3`. The series
+  cotangent, `𝒩(x) = ∑ 2/(4π²m² - x²)`: `𝒩_eq_partialFractions`, assuming `DLMF_4_22_3`. The series
   `𝒩(x) = ∑ νₙ xⁿ` with `νₙ ≥ 0`: `multiplierCoeff_series_eq`, `multiplierCoeff_nonneg`. The two
   meanings of `𝒩([Ω,·])A` agree: `multiplierSeriesOp_eq_𝒩ad`. Equation (A.2):
   `hasDerivWithinAt_adL_series`, `norm_adL_series_deriv_le`.
@@ -41,11 +40,10 @@ The supporting lemmas are in `RoundedClocks/Appendix/`.
   cosecant and nonnegative coefficients: `cellCenter_partialFractions_ne_zero`,
   `cellCenterCoeff_nonneg`. `‖Y(0)‖ ≤ c₀ ‖D‖`: `norm_cellCenter_le`. The conjugate
   `e^{iτΩ} Y e^{-iτΩ}`, its integral, and `‖Y(τ)‖ ≤ ‖Y(0)‖ + τ² ‖D‖/2`: `norm_le_of_cellEquation`.
-* Lemma A.2 (`PointwiseLogarithm.lean`, `LogarithmChord.lean`, `LogarithmResolventCalculus.lean`,
-  `LogarithmIntegral.lean`, `LocalLogarithm.lean`, `ResolventBounds.lean`,
-  `LogarithmQuadratures.lean`, `LogarithmEstimates.lean`; namespace `WalkLog`).
+* Lemma A.2 (`LogarithmIntegral.lean`; namespace `WalkLog`).
   `H(s) = ∑ θ_j P_j`: `walk_log_pointwise`; uniqueness: `walk_log_unique`.
-  `Log z = ∫₀¹ (z-1)(1+u(z-1))⁻¹ du`: `integral_log_chord`, `walkLogIntegral_eq_cfc`.
+  `Log W = ∫₀¹ (W-1)(1+u(W-1))⁻¹ du`: `Higham_Theorem_11_1`.
+  Continuity of the integral: `continuousOn_integral_rectangle`.
   `u(W-1)S_u = 1 - S_u`: `walkLogResolvent_mul_sub`; `∂_s S_u = -u S_u W' S_u`:
   `hasDerivWithinAt_walkLogResolvent`. Equation (A.3) and `C²`: `walk_log_local_derivatives`.
   `1 + u(e^{-iφ}-1) = e^{-iφ/2}(cos(φ/2) - iv sin(φ/2))`, its squared modulus, and
@@ -57,15 +55,15 @@ The supporting lemmas are in `RoundedClocks/Appendix/`.
   Part (i): `endValue_part_i`. `(𝒩([Ω,·])Ω')' = 𝒩([Ω,·])Ω'' + 𝓕(Ω')`: `deriv_endValue_eq`.
   Lines 1 and 2 of (A.4): `endValue_F_commutator_series`; lines 3 and 4: `endValue_F_split`, with
   `norm_endValue_F_commutator_le`. The display `[Ω,Λ] = Ω' - X`:
-  `EndValue.centeredRemainder_commutator_integral`, `EndValue.centeredRemainder_commutator_deriv`,
-  `EndValue.centeredRemainder_commutator_boundary`, `EndValue.centeredDuhamel_decomposition`.
+  `EndValue.centeredDuhamel_decomposition`, whose four equalities follow the displayed
+  commutator integrals, derivative integral, boundary term, and subtraction of `X`.
   `‖X‖ = ‖(e^{-iΩ})'‖`: `EndValue.norm_centeredDuhamel`, with Duhamel's formula
   `EndValue.hasDerivWithinAt_evol_curve`. `‖Λ‖ ≤ ‖Ω'‖/4`: `EndValue.norm_centeredRemainder_le`.
   Part (ii): `endValue_part_ii`.
 * Fact B.1 (`ConstantsPi.lean`): `c₀_pi`, `multiplier_values_at_pi`,
   `endpoint_derivatives_le_supNorm`, `constants_pi_decimal_bounds`, `ℰ_pi_le`.
 * Fact B.2 (`ConstantsArc.lean`): `free_arc_edge_limits`, `tendsto_free_arc_div_cos`,
-  `free_arc_coefficient_limits`, `free_arc_equivalents`, `free_arc_isBigO`.
+  `free_arc_equivalents`, `free_arc_isBigO`.
 
 ## Names used in the supporting files
 
@@ -154,13 +152,14 @@ theorem series_derivative [NeZero d] {w : ℝ} (hw0 : 0 ≤ w)
   rw [hderiv]
   exact norm_adL_series_deriv_le hg hw0 (ha s hs) hsum hsum'
 
-/-- **Lemma A.1.** Let `0 ≤ w < 2π`, let `Ω` be a Hermitian matrix with
+/-- **Lemma A.1.** Assuming DLMF 4.22.5, let `0 ≤ w < 2π`, let `Ω` be a Hermitian matrix with
 eigenvalue differences of modulus at most `w`, and let `D` be a matrix. There is a continuously
 differentiable matrix-valued `Y(τ)` for `|τ| ≤ 1/2` such that the following hold.
 (i) `Y` solves `Y' + i[Ω,Y] = τD`, with end values `Y(-1/2) = Y(1/2) = 𝒩([Ω,·])D`.
 (ii) `‖Y(0)‖ ≤ c₀ ‖D‖` for the `c₀` of Appendix B, and `‖Y(τ)‖ ≤ ‖Y(0)‖ + τ² ‖D‖/2` for
 `|τ| ≤ 1/2`. -/
-theorem cell {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π)
+theorem cell (dlmf_4_22_5 : DLMF_4_22_5)
+    {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π)
     [NeZero d] {Ω : 𝕄} (hΩ : IsHermitian Ω) (hwidth : HasEigenvalueDifferences Ω w) (D : 𝕄) :
     ∃ Y : ℝ → 𝕄, IsC1FamilyOn Y (-1 / 2) (1 / 2) ∧
       (∀ τ ∈ Icc (-1 / 2 : ℝ) (1 / 2),
@@ -184,21 +183,23 @@ theorem cell {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π)
     cellGuess_endpoints hΩ D hw hwidth
   -- The partial fractions of the cosecant and (A.1): `‖Y(0)‖ ≤ -𝒩₀(w) ‖D‖ = c₀ ‖D‖`.
   have hcenter : ‖Y 0‖ ≤ c₀ w * ‖D‖ :=
-    norm_cellCenter_le hw0 hw hΩ hwidth D
+    (norm_cellCenter_le dlmf_4_22_5) hw0 hw hΩ hwidth D
   -- Integrating the derivative of `e^{iτΩ} Y e^{-iτΩ}`: `‖Y(τ)‖ ≤ ‖Y(0)‖ + τ² ‖D‖/2`.
   have hgrowth : ∀ τ ∈ Icc (-1 / 2 : ℝ) (1 / 2),
       ‖Y τ‖ ≤ ‖Y 0‖ + τ ^ 2 * ‖D‖ / 2 :=
     norm_le_of_cellEquation hΩ D hODE
   exact ⟨Y, hC1, hODE, hends.1, hends.2, hcenter, hgrowth⟩
 
-/-- **Lemma A.2.** Let `0 ≤ w < 2π`, let `a : [0,1] → ℝ` be continuous, and let `W(s)` for
-`s ∈ [0,1]` be a twice continuously differentiable unitary family with spectrum in
-`{e^{-iθ} : θ ∈ [a(s), a(s) + w]}`. Then `W = e^{-iH}` for exactly one Hermitian `H(s)` with
-spectrum in `[a(s), a(s) + w]`, `H` is twice continuously differentiable in `s ∈ [0,1]`, and, with
+/-- **Lemma A.2.** Assuming Higham, Theorem 11.1, and Dieudonné (8.11.2), let `0 ≤ w < 2π`,
+let `a : [0,1] → ℝ` be continuous, and let `W(s)` for `s ∈ [0,1]` be a twice continuously
+differentiable unitary family with spectrum in `{e^{-iθ} : θ ∈ [a(s), a(s) + w]}`. Then
+`W = e^{-iH}` for exactly one Hermitian `H(s)` with spectrum in `[a(s), a(s) + w]`, `H` is twice
+continuously differentiable in `s ∈ [0,1]`, and, with
 the `κ` of Appendix B, for every `s ∈ [0,1]`,
 (i) `‖H'(s)‖ ≤ κ ‖W'(s)‖`, and
 (ii) `‖H''(s)‖ ≤ κ ‖W''(s)‖ + ‖W'(s)‖²/cos²(w/4)`. -/
-theorem walk_log [NeZero d] {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π) {a : ℝ → ℝ}
+theorem walk_log (higham_11_1 : Higham_Theorem_11_1) (dieudonne_8_11_2 : Dieudonne_8_11_2)
+    [NeZero d] {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π) {a : ℝ → ℝ}
     (ha : IsContinuousFamily a) {W : ℝ → 𝕄} (hW : IsUnitaryFamily W 0 1)
     (harc : HasSpectrumInPhaseInterval W a w)
     (hC2 : IsC2Family W) :
@@ -241,7 +242,8 @@ theorem walk_log [NeZero d] {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π) {a : ℝ
   -- gives `H' = i∫₀¹ S_u (cW') S_u du` and
   -- `H'' = i∫₀¹ (S_u (cW'') S_u - 2u S_u (cW') S_u (cW') S_u) du`.
   obtain ⟨hcH, hderiv⟩ :=
-    WalkLog.walk_log_local_derivatives hw ha hC2 hW harc (fun s hs ↦ hH hs) he hwindow
+    WalkLog.walk_log_local_derivatives higham_11_1 dieudonne_8_11_2 hw ha hC2 hW
+      (fun s hs ↦ hH hs) he hwindow
   refine ⟨H, hH, (fun s hs ↦ ⟨he s hs, hwindow s hs⟩), hunique, hcH, ?_⟩
   intro s₀ hs₀
   let μ := a s₀ + w / 2
@@ -275,14 +277,15 @@ theorem walk_log [NeZero d] {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π) {a : ℝ
   · rw [hsecond, norm_smul, Complex.norm_I, one_mul]
     simpa only [hnorm] using hbounds.2
 
-/-- **Lemma A.3.** Let `0 ≤ w < 2π`, and let `Ω(s)` be twice
-continuously differentiable for `s ∈ [0,1]`, with every `Ω(s)` Hermitian with eigenvalue
+/-- **Lemma A.3.** Assuming DLMF 4.22.3, Bhatia, Example X.4.2(v), let `0 ≤ w < 2π`, and let `Ω(s)`
+be twice continuously differentiable for `s ∈ [0,1]`, with every `Ω(s)` Hermitian with eigenvalue
 differences of modulus at most `w`. Then `𝒩([Ω,·])Ω'` is continuously differentiable in
 `s ∈ [0,1]`, and for every `s ∈ [0,1]` the following hold.
 (i) `‖(𝒩([Ω,·])Ω')'‖ ≤ 𝒩(w) ‖Ω''‖ + 2𝒩'(w) ‖Ω'‖²`.
 (ii) `‖(𝒩([Ω,·])Ω')'‖ ≤ 𝒩(w) ‖Ω''‖ + 2𝒩'(w) ‖(e^{-iΩ})'‖ ‖Ω'‖ + (𝒩(w) - 𝒩(0)) ‖Ω'‖²`.
 Below, `endValue Ω` is `𝒩([Ω,·])Ω'`. -/
-theorem end_value
+theorem end_value (dlmf_4_22_3 : DLMF_4_22_3)
+    (bhatia_X_4_2_v : Bhatia_Example_X_4_2_v)
     [NeZero d] {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π) {Ω : ℝ → 𝕄}
     (hC2 : IsC2Family Ω) (hΩ : IsTimeDepHamiltonian Ω) (hwidth : HasWidth Ω w) :
     IsC1Family (endValue Ω) ∧
@@ -291,10 +294,10 @@ theorem end_value
         ‖∂(endValue Ω) s‖ ≤ 𝒩 w * ‖∂∂Ω s‖ +
           2 * 𝒩' w * ‖∂(fun t ↦ exp (-I • Ω t)) s‖ * ‖∂Ω s‖ + (𝒩 w - 𝒩 0) * ‖∂Ω s‖ ^ 2 := by
   -- With `g = 𝒩` and `A = Ω'`, (A.2) gives the continuous differentiability and (i).
-  have hfirst := endValue_part_i hw0 hw hΩ hwidth hC2
+  have hfirst := (endValue_part_i dlmf_4_22_3) hw0 hw hΩ hwidth hC2
   -- The decomposition `Ω' = X + [Ω,Λ]` in (A.4) gives (ii).
   exact ⟨hfirst.1, fun s hs ↦
-    ⟨hfirst.2 s hs, endValue_part_ii hw0 hw hΩ hwidth hC2 s hs⟩⟩
+    ⟨hfirst.2 s hs, (endValue_part_ii dlmf_4_22_3) bhatia_X_4_2_v hw0 hw hΩ hwidth hC2 s hs⟩⟩
 
 /-! ## Appendix B: Constants -/
 

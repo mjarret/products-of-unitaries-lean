@@ -34,8 +34,8 @@ lemma unit_transfer_floor_eq (j : ℕ) {x : ℝ}
     (hx : x ∈ Ioo (j : ℝ) ((j + 1 : ℕ) : ℝ)) : (⌊x⌋ : ℝ) = j := by
   simpa using Int.floor_eq_on_Ico' (j : ℤ) x ⟨by simpa using hx.1.le, by simpa using hx.2⟩
 
-/-- Example 4.5, third line of the display: the `T`-step products `W_T` and `Wₖ_T` of two
-time-dependent Hamiltonians `H` and `Hk` satisfy
+/-- Assuming Dieudonné (7.6.1), Example 4.5, third line of the display: the `T`-step products `W_T`
+and `Wₖ_T` of two time-dependent Hamiltonians `H` and `Hk` satisfy
 `‖Wₖ_T - W_T‖ ≤ Σ_{j=0}^{T-1} ‖H(j/T) - Hk(j/T)‖`, by (2.4) and Duhamel's bound (2.3). -/
 theorem unit_transfer_stepProduct_error
     (dieudonne_7_6_1 : Dieudonne_7_6_1)

@@ -5,7 +5,7 @@ Authors: Michael Jarret
 -/
 module
 
-public import RoundedClocks.Definitions
+public import RoundedClocks.Citations
 
 /-! # The positive series of `𝒩`
 
@@ -33,11 +33,7 @@ def multiplierCoeff (n : ℕ) : ℝ :=
 
 /-- Every pole `2π(m+1)` lies at or beyond `2π`. -/
 theorem two_pi_le_pole (m : ℕ) : 2 * π ≤ 2 * π * (m + 1 : ℝ) := by
-  calc
-    2 * π = 2 * π * 1 := by ring
-    _ ≤ 2 * π * (m + 1 : ℝ) := by
-      gcongr
-      linarith [Nat.cast_nonneg (α := ℝ) m]
+  exact le_mul_of_one_le_right Real.two_pi_pos.le (by linarith [Nat.cast_nonneg (α := ℝ) m])
 
 /-- Each inverse-power sum defining an even coefficient converges. -/
 theorem summable_multiplierEvenCoeff (k : ℕ) :
@@ -69,9 +65,7 @@ theorem hasSum_multiplier_geometric {x b : ℝ} (hb : 0 < b) (hx : |x| < b) :
   have hr : |x / b| < 1 := by
     rw [abs_div, abs_of_pos hb]
     exact (div_lt_one hb).mpr hx
-  have hr2 : (x / b) ^ 2 < 1 := by
-    simpa only [one_pow, sq_abs] using
-      pow_lt_pow_left₀ hr (abs_nonneg (x / b)) (by decide : 2 ≠ 0)
+  have hr2 : (x / b) ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one _).mpr hr
   have hs := (hasSum_geometric_of_lt_one (sq_nonneg (x / b)) hr2).mul_left (2 / b ^ 2)
   have ht (k : ℕ) : 2 / b ^ 2 * ((x / b) ^ 2) ^ k =
       2 / b ^ (2 * k + 2) * x ^ (2 * k) := by
@@ -106,9 +100,7 @@ theorem summable_multiplierEvenCoeff_power {x : ℝ} (hx : |x| < 2 * π) :
   have hr : |x / (2 * π)| < 1 := by
     rw [abs_div, abs_of_pos Real.two_pi_pos]
     exact (div_lt_one Real.two_pi_pos).mpr hx
-  have hr2 : (x / (2 * π)) ^ 2 < 1 := by
-    simpa only [one_pow, sq_abs] using
-      pow_lt_pow_left₀ hr (abs_nonneg (x / (2 * π))) (by decide : 2 ≠ 0)
+  have hr2 : (x / (2 * π)) ^ 2 < 1 := (sq_lt_one_iff_abs_lt_one _).mpr hr
   have hsum := (summable_geometric_of_lt_one (sq_nonneg (x / (2 * π))) hr2).mul_left
     (multiplierEvenCoeff 0)
   apply Summable.of_nonneg_of_le
@@ -146,19 +138,14 @@ theorem weighted_partialFraction_sum_swap (a : ℕ → ℝ) {x : ℝ} (hx : |x| 
     (∑' k : ℕ, (∑' m : ℕ,
       a m * (2 / (2 * π * (m + 1 : ℝ)) ^ (2 * k + 2))) * x ^ (2 * k)) =
       ∑' m : ℕ, a m * (2 / ((2 * π * (m + 1 : ℝ)) ^ 2 - x ^ 2)) := by
-  let f : ℕ → ℕ → ℝ := fun k m ↦ a m *
-    (2 / (2 * π * (m + 1 : ℝ)) ^ (2 * k + 2) * x ^ (2 * k))
-  have hrow (k : ℕ) : (∑' m, f k m) =
-      (∑' m, a m * (2 / (2 * π * (m + 1 : ℝ)) ^ (2 * k + 2))) * x ^ (2 * k) := by
-    simp only [f, ← mul_assoc, tsum_mul_right]
-  calc
-    _ = ∑' k, ∑' m, f k m := tsum_congr fun k ↦ (hrow k).symm
-    _ = ∑' m, ∑' k, f k m := hprod.tsum_comm.symm
-    _ = _ := by
-      apply tsum_congr
-      intro m
-      have hm : |x| < 2 * π * (m + 1 : ℝ) := hx.trans_le (two_pi_le_pole m)
-      exact ((hasSum_multiplier_geometric (by positivity) hm).mul_left (a m)).tsum_eq
+  simp_rw [← tsum_mul_right, mul_assoc]
+  simp only [mul_assoc] at hprod
+  rw [hprod.tsum_comm.symm]
+  apply tsum_congr
+  intro m
+  simpa only [mul_assoc] using
+    ((hasSum_multiplier_geometric (by positivity)
+      (hx.trans_le (two_pi_le_pole m))).mul_left (a m)).tsum_eq
 
 /-- Summing the geometric expansions recovers the cotangent pole sum. -/
 theorem multiplierEvenCoeff_power_eq_partialFractions {x : ℝ} (hx : |x| < 2 * π) :
@@ -167,165 +154,6 @@ theorem multiplierEvenCoeff_power_eq_partialFractions {x : ℝ} (hx : |x| < 2 * 
   simpa only [multiplierEvenCoeff, one_mul] using
     weighted_partialFraction_sum_swap (fun _ ↦ 1) hx (by
       simpa only [one_mul] using summable_multiplier_partialFraction_power hx)
-
-/-- NIST Digital Library of Mathematical Functions, §4.22, equation 4.22.3.
-
-Source statement, quoted verbatim:
-`cot z = 1/z + 2z ∑_{n=1}^∞ 1/(z²-n²π²)`.
-
-Mathlib proves this as `cot_series_rep'`. The paper substitutes `z=x/2` to obtain the positive
-partial-fraction series for `𝒩(x)`. -/
-def DLMF_4_22_3 : Prop :=
-  ∀ z : ℂ, (∀ n : ℤ, z ≠ n * (π : ℂ)) →
-    Complex.cot z = 1 / z + 2 * z *
-      ∑' n : ℕ, 1 / (z ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2)
-
-/-- The cotangent partial fractions are Mathlib's `cot_series_rep'`, rescaled by `π`. -/
-theorem dlmf_4_22_3 : DLMF_4_22_3 := by
-  intro z hz
-  have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast pi_ne_zero
-  have hz0 : z ≠ 0 := by simpa using hz 0
-  let x : ℂ := z / π
-  have hx : x ∈ Complex.integerComplement := by
-    rintro ⟨n, hn⟩
-    exact hz n ((div_eq_iff hπ).mp hn.symm)
-  have hπx : (π : ℂ) * x = z := by
-    dsimp [x]
-    field_simp
-  have hterm (n : ℕ) :
-      (1 / (x - ((n : ℂ) + 1)) + 1 / (x + ((n : ℂ) + 1))) / π =
-        2 * z * (1 / (z ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2)) := by
-    have hm : x - ((n : ℂ) + 1) ≠ 0 := by
-      rw [sub_ne_zero]
-      intro he
-      apply hz (n + 1)
-      rw [← hπx, he]
-      push_cast
-      ring
-    have hp : x + ((n : ℂ) + 1) ≠ 0 := by
-      intro he
-      apply hz (-(n + 1 : ℤ))
-      rw [← hπx, eq_neg_of_add_eq_zero_left he]
-      push_cast
-      ring
-    have he :
-        ((π : ℂ) * x) ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2 =
-          (π : ℂ) ^ 2 * (x - ((n : ℂ) + 1)) * (x + ((n : ℂ) + 1)) := by
-      push_cast
-      ring
-    have hd : z ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2 ≠ 0 := by
-      rw [← hπx, he]
-      exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ hπ) hm) hp
-    rw [← hπx, he]
-    field_simp [hπ, hm, hp, hd]
-    ring
-  calc
-    Complex.cot z = 1 / z + ((π : ℂ) * Complex.cot ((π : ℂ) * x) - 1 / x) / π := by
-      rw [hπx]
-      dsimp [x]
-      field_simp [hπ, hz0]
-      ring
-    _ = _ := by rw [cot_series_rep' hx, ← tsum_div_const, tsum_congr hterm, tsum_mul_left]
-
-/-- DLMF 4.22.5: the cosecant partial-fraction series, obtained from the cotangent series
-by `csc z = cot (z/2) - cot z` and the even/odd decomposition. -/
-theorem dlmf_4_22_5 :
-    ∀ z : ℂ, (∀ n : ℤ, z ≠ n * (π : ℂ)) →
-      (Complex.sin z)⁻¹ = 1 / z + 2 * z *
-        ∑' n : ℕ, (-1 : ℂ) ^ (n + 1) /
-          (z ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2) := by
-  intro z hz
-  have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  have hz0 : z ≠ 0 := by simpa using hz 0
-  let a : ℕ → ℂ := fun m ↦ 1 / (z ^ 2 - ((m + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2)
-  -- the terms are summable, from Mathlib's cotangent terms
-  have hden (m : ℕ) : z ^ 2 - ((m + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2 ≠ 0 := by
-    intro h
-    have h' : (z - ((m + 1 : ℕ) : ℂ) * π) * (z + ((m + 1 : ℕ) : ℂ) * π) = 0 := by
-      linear_combination h
-    rcases mul_eq_zero.mp h' with h1 | h1
-    · exact hz (m + 1) (by push_cast at h1 ⊢; linear_combination h1)
-    · exact hz (-(m + 1)) (by push_cast at h1 ⊢; linear_combination h1)
-  have ha : Summable a := by
-    have hx : z / π ∈ Complex.integerComplement := by
-      rintro ⟨n, hn⟩
-      exact hz n ((div_eq_iff hπ).mp hn.symm)
-    refine ((summable_cotTerm hx).mul_left (1 / (2 * (z / π) * (π : ℂ) ^ 2))).congr fun m ↦ ?_
-    have hd := hden m
-    have key : (z / π + ((m : ℂ) + 1)) * (z / π - ((m : ℂ) + 1)) =
-        (z ^ 2 - ((m + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2) / (π : ℂ) ^ 2 := by
-      push_cast
-      field_simp
-      ring
-    rw [cotTerm_identity hx m, key]
-    simp only [a]
-    field_simp
-  have hae : Summable fun m ↦ a (2 * m) :=
-    ha.comp_injective (i := fun m ↦ 2 * m) fun m n (h : 2 * m = 2 * n) ↦ by omega
-  have hao : Summable fun m ↦ a (2 * m + 1) :=
-    ha.comp_injective (i := fun m ↦ 2 * m + 1) fun m n (h : 2 * m + 1 = 2 * n + 1) ↦ by omega
-  have hsplit : ∑' m, a m = ∑' m, a (2 * m) + ∑' m, a (2 * m + 1) :=
-    (tsum_even_add_odd hae hao).symm
-  -- the cotangent at `z` and at `z/2`
-  have hcot : Complex.cot z = 1 / z + 2 * z * ∑' m, a m := dlmf_4_22_3 z hz
-  have hz2 : ∀ n : ℤ, z / 2 ≠ n * (π : ℂ) := by
-    intro n h
-    exact hz (2 * n) (by push_cast; linear_combination 2 * h)
-  have hcot2 : Complex.cot (z / 2) = 2 / z + 4 * z * ∑' m, a (2 * m + 1) := by
-    have hterm (n : ℕ) : 1 / ((z / 2) ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2) =
-        4 * a (2 * n + 1) := by
-      simp only [a]
-      rw [show (z / 2) ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2 =
-        (z ^ 2 - ((2 * n + 1 + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2) / 4 by push_cast; ring, one_div_div]
-      ring
-    rw [dlmf_4_22_3 (z / 2) hz2, tsum_congr hterm, tsum_mul_left]
-    generalize (∑' m, a (2 * m + 1)) = s
-    field_simp
-  -- `csc z = cot (z/2) - cot z`
-  have hsin : Complex.sin z ≠ 0 := by
-    intro h
-    obtain ⟨n, hn⟩ := Complex.sin_eq_zero_iff.mp h
-    exact hz n hn
-  have hsin2 : Complex.sin (z / 2) ≠ 0 := by
-    intro h
-    obtain ⟨n, hn⟩ := Complex.sin_eq_zero_iff.mp h
-    exact hz2 n hn
-  have hs : Complex.sin z = 2 * Complex.sin (z / 2) * Complex.cos (z / 2) := by
-    rw [← Complex.sin_two_mul]
-    congr 1
-    ring
-  have hc : Complex.cos z = 2 * Complex.cos (z / 2) ^ 2 - 1 := by
-    rw [← Complex.cos_two_mul]
-    congr 1
-    ring
-  have hcos2 : Complex.cos (z / 2) ≠ 0 := by
-    intro h
-    exact hsin (by rw [hs, h, mul_zero])
-  have hcsc : (Complex.sin z)⁻¹ = Complex.cot (z / 2) - Complex.cot z := by
-    rw [Complex.cot_eq_cos_div_sin, Complex.cot_eq_cos_div_sin, hs, hc]
-    field_simp
-    ring
-  -- the alternating series, split into even and odd terms
-  have hbe (m : ℕ) : (-1 : ℂ) ^ (2 * m + 1) /
-      (z ^ 2 - ((2 * m + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2) = -a (2 * m) := by
-    simp only [a]
-    rw [pow_succ, pow_mul, neg_one_sq, one_pow]
-    ring
-  have hbo (m : ℕ) : (-1 : ℂ) ^ (2 * m + 1 + 1) /
-      (z ^ 2 - ((2 * m + 1 + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2) = a (2 * m + 1) := by
-    simp only [a]
-    rw [pow_succ, pow_succ, pow_mul, neg_one_sq, one_pow]
-    ring
-  have hb : ∑' n : ℕ, (-1 : ℂ) ^ (n + 1) / (z ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2) =
-      ∑' m, a (2 * m + 1) - ∑' m, a (2 * m) := by
-    have h := tsum_even_add_odd
-      (f := fun n : ℕ ↦ (-1 : ℂ) ^ (n + 1) / (z ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2))
-      (hae.neg.congr fun m ↦ (hbe m).symm) (hao.congr fun m ↦ (hbo m).symm)
-    rw [← h, tsum_congr hbe, tsum_congr hbo, tsum_neg]
-    ring
-  rw [hcsc, hcot2, hcot, hsplit, hb]
-  ring
-
 
 /-- For `0 < |x| < 2π`, the half-argument `x/2` is not an integer multiple of `π`. -/
 theorem div_two_ne_int_mul_pi {x : ℝ} (hx0 : x ≠ 0) (hx : |x| < 2 * π) (n : ℤ) :
@@ -341,8 +169,10 @@ theorem div_two_ne_int_mul_pi {x : ℝ} (hx0 : x ≠ 0) (hx : |x| < 2 * π) (n :
       exact hx.not_ge (le_mul_of_one_le_right Real.two_pi_pos.le h1)
   exact_mod_cast hn
 
-/-- Substituting `z = x/2` in DLMF 4.22.3 gives `𝒩(x) = ∑_{m ≥ 1} 2/(4π²m² - x²)`. -/
-theorem 𝒩_eq_partialFractions {x : ℝ} (hx0 : x ≠ 0) (hx : |x| < 2 * π) :
+/-- Assuming DLMF 4.22.3, substituting `z = x/2` in DLMF 4.22.3 gives `𝒩(x) = ∑_{m ≥ 1} 2/(4π²m² -
+x²)`. -/
+theorem 𝒩_eq_partialFractions (dlmf_4_22_3 : DLMF_4_22_3)
+    {x : ℝ} (hx0 : x ≠ 0) (hx : |x| < 2 * π) :
     𝒩 x = ∑' m : ℕ, 2 / ((2 * π * (m + 1 : ℝ)) ^ 2 - x ^ 2) := by
   have hc := dlmf_4_22_3 ((x : ℂ) / 2) (div_two_ne_int_mul_pi hx0 hx)
   have ht (m : ℕ) :
@@ -379,15 +209,12 @@ theorem summable_multiplierCoeff_power {x : ℝ} (hx : |x| < 2 * π) :
 theorem multiplierCoeff_power_eq_partialFractions {x : ℝ} (hx : |x| < 2 * π) :
     (∑' n : ℕ, multiplierCoeff n * x ^ n) =
       ∑' m : ℕ, 2 / ((2 * π * (m + 1 : ℝ)) ^ 2 - x ^ 2) := by
-  have he : Summable (fun k : ℕ ↦ multiplierCoeff (2 * k) * x ^ (2 * k)) := by
-    simpa only [multiplierCoeff_even] using summable_multiplierEvenCoeff_power hx
-  have ho : Summable (fun k : ℕ ↦
-      multiplierCoeff (2 * k + 1) * x ^ (2 * k + 1)) := by
-    simp only [multiplierCoeff_odd, zero_mul, summable_zero]
-  have hsplit := tsum_even_add_odd
-    (f := fun n : ℕ ↦ multiplierCoeff n * x ^ n) he ho
-  simp only [multiplierCoeff_even, multiplierCoeff_odd, zero_mul, tsum_zero, add_zero] at hsplit
-  exact hsplit.symm.trans (multiplierEvenCoeff_power_eq_partialFractions hx)
+  have hs := summable_multiplierCoeff_power hx
+  have hsplit := tsum_even_add_odd (f := fun n : ℕ ↦ multiplierCoeff n * x ^ n)
+    (hs.comp_injective (i := fun k : ℕ ↦ 2 * k) (by intro i j h; dsimp at h; omega))
+    (hs.comp_injective (i := fun k : ℕ ↦ 2 * k + 1) (by intro i j h; dsimp at h; omega))
+  simpa only [multiplierCoeff_even, multiplierCoeff_odd, zero_mul, tsum_zero, add_zero,
+    multiplierEvenCoeff_power_eq_partialFractions hx] using hsplit.symm
 
 /-- The constant coefficient is `𝒩(0) = 1/12`. -/
 theorem multiplierCoeff_zero : multiplierCoeff 0 = 1 / 12 := by
@@ -405,8 +232,9 @@ theorem multiplierCoeff_zero : multiplierCoeff 0 = 1 / 12 := by
   simpa only [multiplierEvenCoeff, Nat.mul_zero, zero_add, Nat.cast_add, Nat.cast_one,
     one_div] using ht.tsum_eq
 
-/-- For `|x| < 2π`, the positive series sums to `𝒩(x)`: `𝒩(x) = ∑ₙ νₙ xⁿ`. -/
-theorem multiplierCoeff_series_eq (x : ℝ) (hx : |x| < 2 * π) :
+/-- Assuming DLMF 4.22.3, for `|x| < 2π`, the positive series sums to `𝒩(x)`: `𝒩(x) = ∑ₙ νₙ xⁿ`. -/
+theorem multiplierCoeff_series_eq (dlmf_4_22_3 : DLMF_4_22_3)
+    (x : ℝ) (hx : |x| < 2 * π) :
     (∑' n : ℕ, multiplierCoeff n * x ^ n) = 𝒩 x := by
   by_cases hx0 : x = 0
   · subst x
@@ -415,6 +243,6 @@ theorem multiplierCoeff_series_eq (x : ℝ) (hx : |x| < 2 * π) :
     · intro n hn
       simp [zero_pow hn]
   · rw [multiplierCoeff_power_eq_partialFractions hx]
-    exact (𝒩_eq_partialFractions hx0 hx).symm
+    exact ((𝒩_eq_partialFractions dlmf_4_22_3) hx0 hx).symm
 
 end RoundedClocks

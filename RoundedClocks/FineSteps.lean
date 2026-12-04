@@ -36,7 +36,7 @@ The supporting lemmas are in `FineSteps/`:
   Schur test);
 * `Checkpoints`: checkpoints and their midpoints lie in `[0,1]`;
 * `MidpointFamily`: the piecewise-constant family in the proof of Theorem 3.6;
-* `SpectralProjectorRank`, `OrderedEigenvalues`, `EndpointSeparation`, `TruncatedEndpoints`: the
+* `SpectralProjectorRank`, `EndpointSeparation`, `TruncatedEndpoints`: the
   second paragraph of Remark 3.8.
 -/
 
@@ -303,9 +303,9 @@ theorem jrs_leakage (dieudonne_7_6_1 : Dieudonne_7_6_1)
       ring
 
 /-- **Remark 3.8.** Assuming Weyl's perturbation theorem (Bhatia, Corollary III.2.6), Bhatia,
-Exercise VII.1.11, and the Davis–Kahan `sin Θ` theorem (Davis and Kahan 1970, in the form of
-Bhatia, Theorem VII.3.1), let `H` be a matrix family with evolution `U` over time `T > 0`. For
-`s ∈ {0,1}`, let `P_s` be the spectral projector of a band `S_s` of `H(s)`, its
+Proposition VI.3.5, Exercise VII.1.11, and the Davis–Kahan `sin Θ` theorem (Davis and Kahan 1970,
+in the form of Bhatia, Theorem VII.3.1), let `H` be a matrix family with evolution `U` over time
+`T > 0`. For `s ∈ {0,1}`, let `P_s` be the spectral projector of a band `S_s` of `H(s)`, its
 eigenvalues in `{λ : a_s < λ < b_s}`, with spectral gap `Γ_s`, suppose
 `ε_s = ‖H(s) - H^{(k)}(s)‖ < Γ_s/2`, and let `P'_s`, the paper's `P̃_s`, be the spectral projector
 of `H^{(k)}(s)` for its eigenvalues within `ε_s` of `I_s = [min S_s, max S_s]`. Then, for
@@ -318,6 +318,7 @@ every matrix `W`,
 Below, `hull s` is `I_s`. The statement holds without assuming that `H` is a regulated
 time-dependent Hamiltonian; the endpoint-band hypothesis supplies Hermitian endpoints. -/
 theorem truncated_endpoints (bhatia_corollary_III_2_6 : Bhatia_Corollary_III_2_6)
+    (bhatia_proposition_VI_3_5 : Bhatia_Proposition_VI_3_5)
     (bhatia_exercise_VII_1_11 : Bhatia_Exercise_VII_1_11)
     (bhatia_theorem_VII_3_1 : Bhatia_Theorem_VII_3_1) [NeZero d] {H : ℝ → 𝕄}
     {T : ℝ} (hT : 0 < T) (k : ℕ)
@@ -346,12 +347,13 @@ theorem truncated_endpoints (bhatia_corollary_III_2_6 : Bhatia_Corollary_III_2_6
   -- The truncations `H^{(k)}(s)` are Hermitian, as bit truncation is odd.
   have hB (s : ℝ) (hs : s ∈ ({0, 1} : Set ℝ)) : (truncation k H s).IsHermitian :=
     (Function.Odd.entrywise_and_sub_isHermitian (bitTruncation_odd k) (hband s hs).1).1
-  -- Second paragraph of the remark, at each endpoint: equal rank by Weyl's perturbation theorem,
+  -- Second paragraph of the remark, at each endpoint: equal rank by Bhatia, Proposition VI.3.5,
   -- `‖P_s - P'_s‖ = ‖(1 - P'_s) P_s‖` by Bhatia, Exercise VII.1.11, and the Davis–Kahan bound.
   have hend (s : ℝ) (hs : s ∈ ({0, 1} : Set ℝ)) :
       HasEqualRank (P s) (P' s) ∧ ‖P s - P' s‖ = ‖(1 - P' s) * P s‖ ∧
         ‖(1 - P' s) * P s‖ ≤ ε s / (Γ s - ε s) :=
-    truncated_endpoint_projectors bhatia_corollary_III_2_6 bhatia_exercise_VII_1_11
+    truncated_endpoint_projectors bhatia_corollary_III_2_6 bhatia_proposition_VI_3_5
+      bhatia_exercise_VII_1_11
       bhatia_theorem_VII_3_1 (hband s hs) (hB s hs) (hε s hs)
   refine ⟨fun s hs ↦ ⟨
     -- The eigenvalues of `H(s)` outside the band lie at distance at least `Γ_s` from `I_s`.
@@ -360,7 +362,7 @@ theorem truncated_endpoints (bhatia_corollary_III_2_6 : Bhatia_Corollary_III_2_6
     (hend s hs).1,
     -- The other eigenvalues of `H^{(k)}(s)` lie at distance at least `Γ_s - ε_s` from `I_s`.
     fun μ hμ ↦ truncated_endpoints_perturbed_separation bhatia_corollary_III_2_6
-      (hband s hs) (hB s hs) (hε s hs) hμ,
+      (hband s hs) (hB s hs) hμ,
     -- `ε_s < Γ_s/2` gives `ε_s < Γ_s - ε_s`.
     by simp only [ε, Γ]; linarith [hε s hs],
     -- `‖P_s - P'_s‖ = ‖(1 - P'_s) P_s‖ ≤ ε_s/(Γ_s - ε_s)`.

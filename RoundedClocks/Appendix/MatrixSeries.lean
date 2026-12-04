@@ -83,28 +83,28 @@ theorem norm_adL_le_width [NeZero d] {Ω : 𝕄} (hΩ : IsHermitian Ω) {w : ℝ
       2 * ‖Ω - (c : ℂ) • 1‖ * ‖E‖ ≤ 2 * (w / 2) * ‖E‖ := by gcongr
       _ = w * ‖E‖ := by ring)
 
-/-- One term of (A.1): `‖c [Ω,·]ⁿ E‖ ≤ c wⁿ ‖E‖` for `c ≥ 0`. -/
-theorem norm_adL_series_term_le [NeZero d] {Ω E : 𝕄} {w c : ℝ} (hc : 0 ≤ c)
-    (ha : ‖adL Ω‖ ≤ w) (n : ℕ) :
-    ‖(c : ℂ) • (adL Ω ^ n) E‖ ≤ c * w ^ n * ‖E‖ := by
+/-- One term of (A.1): `‖c Lⁿ E‖ ≤ c wⁿ ‖E‖` for `c ≥ 0`. -/
+theorem norm_adL_series_term_le [NeZero d] {L : 𝕄 →L[ℂ] 𝕄} {E : 𝕄} {w c : ℝ} (hc : 0 ≤ c)
+    (ha : ‖L‖ ≤ w) (n : ℕ) :
+    ‖(c : ℂ) • (L ^ n) E‖ ≤ c * w ^ n * ‖E‖ := by
   rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc]
-  have hp := ((adL Ω ^ n).le_opNorm E).trans (mul_le_mul_of_nonneg_right
+  have hp := ((L ^ n).le_opNorm E).trans (mul_le_mul_of_nonneg_right
     ((norm_pow_le _ n).trans (pow_le_pow_left₀ (norm_nonneg _) ha n)) (norm_nonneg E))
   exact (mul_le_mul_of_nonneg_left hp hc).trans_eq (mul_assoc _ _ _).symm
 
 /-- The series of (A.1) converges absolutely when `∑ cₙ w^{k(n)}` converges. The exponents `k(n)`
 allow a series in even powers. -/
 theorem summable_norm_adL_series [NeZero d] {c : ℕ → ℝ} {k : ℕ → ℕ} (hc : ∀ n, 0 ≤ c n)
-    {Ω E : 𝕄} {w : ℝ} (ha : ‖adL Ω‖ ≤ w) (hs : Summable (fun n ↦ c n * w ^ k n)) :
-    Summable (fun n ↦ ‖(c n : ℂ) • (adL Ω ^ k n) E‖) :=
+    {L : 𝕄 →L[ℂ] 𝕄} {E : 𝕄} {w : ℝ} (ha : ‖L‖ ≤ w) (hs : Summable (fun n ↦ c n * w ^ k n)) :
+    Summable (fun n ↦ ‖(c n : ℂ) • (L ^ k n) E‖) :=
   Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
     (fun n ↦ norm_adL_series_term_le (hc n) ha (k n)) (hs.mul_right ‖E‖)
 
 /-- Equation (A.1) for a series `∑ cₙ x^{k(n)}` with every `cₙ ≥ 0`:
-`‖∑ cₙ [Ω,·]^{k(n)} E‖ ≤ (∑ cₙ w^{k(n)}) ‖E‖`. -/
+`‖∑ cₙ L^{k(n)} E‖ ≤ (∑ cₙ w^{k(n)}) ‖E‖` for any continuous linear `L`. -/
 theorem norm_adL_series_le [NeZero d] {c : ℕ → ℝ} {k : ℕ → ℕ} (hc : ∀ n, 0 ≤ c n)
-    {Ω E : 𝕄} {w : ℝ} (ha : ‖adL Ω‖ ≤ w) (hs : Summable (fun n ↦ c n * w ^ k n)) :
-    ‖∑' n, (c n : ℂ) • (adL Ω ^ k n) E‖ ≤ (∑' n, c n * w ^ k n) * ‖E‖ :=
+    {L : 𝕄 →L[ℂ] 𝕄} {E : 𝕄} {w : ℝ} (ha : ‖L‖ ≤ w) (hs : Summable (fun n ↦ c n * w ^ k n)) :
+    ‖∑' n, (c n : ℂ) • (L ^ k n) E‖ ≤ (∑' n, c n * w ^ k n) * ‖E‖ :=
   tsum_of_norm_bounded (hs.hasSum.mul_right ‖E‖) fun n ↦
     norm_adL_series_term_le (hc n) ha (k n)
 
@@ -120,12 +120,13 @@ theorem summable_norm_multiplierSeriesOp [NeZero d] {Ω E : 𝕄} (hΩ : IsHermi
   exact summable_norm_adL_series multiplierCoeff_nonneg (norm_adL_le_width hΩ hw0 hwidth)
     (summable_multiplierCoeff_power (by rwa [abs_of_nonneg hw0]))
 
-/-- Equation (A.1) for `g = 𝒩`: `‖𝒩([Ω,·])E‖ ≤ 𝒩(w) ‖E‖`. -/
-theorem norm_multiplierSeriesOp_le [NeZero d] {Ω E : 𝕄} (hΩ : IsHermitian Ω)
+/-- Assuming DLMF 4.22.3, Equation (A.1) for `g = 𝒩`: `‖𝒩([Ω,·])E‖ ≤ 𝒩(w) ‖E‖`. -/
+theorem norm_multiplierSeriesOp_le (dlmf_4_22_3 : DLMF_4_22_3)
+    [NeZero d] {Ω E : 𝕄} (hΩ : IsHermitian Ω)
     {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π)
     (hwidth : HasEigenvalueDifferences Ω w) :
     ‖multiplierSeriesOp Ω E‖ ≤ 𝒩 w * ‖E‖ := by
-  simpa only [multiplierCoeff_series_eq w (by rwa [abs_of_nonneg hw0])] using
+  simpa only [(multiplierCoeff_series_eq dlmf_4_22_3) w (by rwa [abs_of_nonneg hw0])] using
     norm_adL_series_le multiplierCoeff_nonneg (norm_adL_le_width hΩ hw0 hwidth)
       (summable_multiplierCoeff_power (by rwa [abs_of_nonneg hw0])) (E := E)
 
@@ -170,10 +171,6 @@ theorem abs_eigenvalues_sub_lt_two_pi {Ω : 𝕄} (hΩ : IsHermitian Ω) {w : �
 abbrev matrixEntryCLM (p q : Fin d) : 𝕄 →L[ℂ] ℂ :=
   LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℂ ℂ p q)
 
-/-- The entry functional evaluates at its two indices. -/
-@[simp] theorem matrixEntryCLM_apply (p q : Fin d) (A : 𝕄) :
-    matrixEntryCLM p q A = A p q := rfl
-
 /-- `g([Ω,·])A` has `(p,q)` entry `g(λ_p - λ_q) A_pq` in the eigenbasis of `Ω`. -/
 theorem adL_series_eigenbasis_entry {Ω E : 𝕄} (hΩ : IsHermitian Ω)
     {c : ℕ → ℝ} {k : ℕ → ℕ}
@@ -198,8 +195,10 @@ theorem adL_series_eigenbasis_entry {Ω E : 𝕄} (hΩ : IsHermitian Ω)
   rw [adL_pow_eigenbasis_entry Ω E hΩ.eigenvectorUnitary hΩ.eigenvalues hdiag (k n) p q]
   exact (mul_assoc _ _ _).symm
 
-/-- `∑ₙ νₙ [Ω,·]ⁿ E` has `(p,q)` entry `𝒩(λ_p - λ_q) E_pq` in the eigenbasis of `Ω`. -/
-theorem multiplierSeriesOp_eigenbasis_entry [NeZero d] {Ω E : 𝕄}
+/-- Assuming DLMF 4.22.3, `∑ₙ νₙ [Ω,·]ⁿ E` has `(p,q)` entry `𝒩(λ_p - λ_q) E_pq` in the eigenbasis
+of `Ω`. -/
+theorem multiplierSeriesOp_eigenbasis_entry (dlmf_4_22_3 : DLMF_4_22_3)
+    [NeZero d] {Ω E : 𝕄}
     (hΩ : IsHermitian Ω) {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π)
     (hwidth : HasEigenvalueDifferences Ω w) (p q : Fin d) :
     let U : 𝕄 := hΩ.eigenvectorUnitary
@@ -207,12 +206,14 @@ theorem multiplierSeriesOp_eigenbasis_entry [NeZero d] {Ω E : 𝕄}
       (𝒩 (hΩ.eigenvalues p - hΩ.eigenvalues q) : ℂ) *
         (star U * E * U) p q := by
   have hdiff := abs_eigenvalues_sub_lt_two_pi hΩ hw hwidth p q
-  simpa only [multiplierCoeff_series_eq _ hdiff] using adL_series_eigenbasis_entry hΩ
+  simpa only [(multiplierCoeff_series_eq dlmf_4_22_3) _ hdiff] using adL_series_eigenbasis_entry hΩ
     (summable_norm_multiplierSeriesOp hΩ hw0 hw hwidth (E := E)).of_norm p q
 
-/-- The two meanings of `𝒩([Ω,·])E` agree: under the width hypothesis, the series
+/-- Assuming DLMF 4.22.3, the two meanings of `𝒩([Ω,·])E` agree: under the width hypothesis, the
+series
 `∑ₙ νₙ [Ω,·]ⁿ E` is the matrix of Definition 4.1. -/
-theorem multiplierSeriesOp_eq_𝒩ad [NeZero d] {Ω E : 𝕄} (hΩ : IsHermitian Ω)
+theorem multiplierSeriesOp_eq_𝒩ad (dlmf_4_22_3 : DLMF_4_22_3)
+    [NeZero d] {Ω E : 𝕄} (hΩ : IsHermitian Ω)
     {w : ℝ} (hw0 : 0 ≤ w) (hw : w < 2 * π)
     (hwidth : HasEigenvalueDifferences Ω w) : multiplierSeriesOp Ω E = 𝒩ad Ω E := by
   let U : 𝕄 := hΩ.eigenvectorUnitary
@@ -221,18 +222,9 @@ theorem multiplierSeriesOp_eq_𝒩ad [NeZero d] {Ω E : 𝕄} (hΩ : IsHermitian
     (𝒩 (hΩ.eigenvalues p - hΩ.eigenvalues q) : ℂ) * (star U * E * U) p q
   have hkey : star U * multiplierSeriesOp Ω E * U = F := by
     ext p q
-    exact multiplierSeriesOp_eigenbasis_entry hΩ hw0 hw hwidth p q
-  have hU : star U * U = 1 := by
-    exact Matrix.mem_unitaryGroup_iff'.mp hΩ.eigenvectorUnitary.property
-  have hU' : U * star U = 1 := mul_eq_one_comm.mp hU
+    exact (multiplierSeriesOp_eigenbasis_entry dlmf_4_22_3) hΩ hw0 hw hwidth p q
   rw [𝒩ad, dif_pos hΩ, if_pos hstrict]
   change multiplierSeriesOp Ω E = U * F * star U
-  calc
-    multiplierSeriesOp Ω E =
-        U * (star U * multiplierSeriesOp Ω E * U) * star U := by
-      rw [show U * (star U * multiplierSeriesOp Ω E * U) * star U =
-        (U * star U) * multiplierSeriesOp Ω E * (U * star U) by noncomm_ring,
-        hU', one_mul, mul_one]
-    _ = U * F * star U := by rw [hkey]
+  exact (Unitary.conjStarAlgAut ℂ 𝕄 hΩ.eigenvectorUnitary).symm_apply_eq.mp hkey
 
 end RoundedClocks

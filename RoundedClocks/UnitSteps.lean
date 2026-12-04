@@ -68,7 +68,7 @@ local notation "𝕄" => Matrix (Fin d) (Fin d) ℂ
 
 /-! ## Section 4.1: Unit-step products -/
 
-/-- **Theorem 4.2.** Assuming Dieudonné (7.6.1), (10.5.4), and (10.6.3) with the
+/-- **Theorem 4.2.** Assuming DLMF 4.22.5, Dieudonné (7.6.1), (10.5.4), and (10.6.3) with the
 remark (10.4.6), let `T ≥ 1` be an integer, and let `H(s)` for `s ∈ [0,1]` be a
 differentiable time-dependent Hamiltonian with one-sided derivatives at `s = 0` and `s = 1`, with
 `‖H'(s₁) - H'(s₂)‖ ≤ L |s₁ - s₂|` for `s₁, s₂ ∈ [0,1]`, and with samples `H(j/T)` for `0 ≤ j ≤ T`
@@ -77,7 +77,8 @@ whose eigenvalue differences have modulus at most a width `w < 2π`. Then the ev
 `‖V(T) - U(T)‖ ≤ (c₀ (‖H'(0)‖ + ‖H'(1)‖) + L/24 + c₁ ‖H'‖∞²)/T + Σ_{j=1}^T ‖Δ_j‖`,
 where `c₀` and `c₁` are the constants of Appendix B at width `w`, and
 `Δ_j = (1/T) (𝒩([H(j/T),·])H'(j/T) - 𝒩([H((j-1)/T),·])H'((j-1)/T))`, which is `Δ H T j`. -/
-theorem rounded_clock_comparison (dieudonne_7_6_1 : Dieudonne_7_6_1)
+theorem rounded_clock_comparison (dlmf_4_22_5 : DLMF_4_22_5)
+    (dieudonne_7_6_1 : Dieudonne_7_6_1)
     (dieudonne_10_5_4 : Dieudonne_10_5_4) (dieudonne_10_6_3 : Dieudonne_10_6_3)
     [NeZero d] {T : ℕ} (hT : 1 ≤ T) {H : ℝ → 𝕄} (hH : IsTimeDepHamiltonian H)
     {L w : ℝ} (hL : HasLipschitzDerivative H L) (hw : w < 2 * π)
@@ -93,7 +94,7 @@ theorem rounded_clock_comparison (dieudonne_7_6_1 : Dieudonne_7_6_1)
   and `H'(j/T)` gives `Z_j`, and the correction for `|t - j| < 1/2` is `Y_j(t) = Z_j(t - j)/T`,
   which solves (4.2) with `D = H'(j/T)/T`. -/
   obtain ⟨Z, hZode, hZleft, hZright, hZzero, hZgrowth⟩ :=
-    exists_sample_corrections hH hw hwidth
+    (exists_sample_corrections dlmf_4_22_5) hH hw hwidth
   /- The two families `K(t) = H(t/T)` and `G(t) = H(⌊t+1/2⌋/T)`, their evolutions `U` and `V`, the
   pieces `Y_j` of the correction with their derivatives `Y_j'`, and the residual `R` of the piece
   `n(t) = ⌊t + 1/2⌋`. The points are `p_j = clockPoint T j`: `p_0 = 0`, `p_j = j - 1/2` for
@@ -226,7 +227,7 @@ theorem rounded_clock_comparison (dieudonne_7_6_1 : Dieudonne_7_6_1)
       _ = _ := by ring
   /- The residual display, first and second lines. By (4.1), whose bracket vanishes as `Y` solves
   (4.2), `‖R‖ ≤ Lτ²/(2T²) + (‖H'‖∞|τ|/T)(c₀ + τ²/2)‖H'‖∞/T` with `τ = t - ⌊t + 1/2⌋`. -/
-  have hc₀ := c₀_nonneg_of_width hw0 hw
+  have hc₀ := (c₀_nonneg_of_width dlmf_4_22_5) hw0 hw
   let g : ℝ → ℝ := fun τ ↦
     1 / T ^ 2 * (L / 2 * τ ^ 2 + ‖∂H‖∞ ^ 2 * |τ| * (c₀ w + τ ^ 2 / 2))
   have hRle : ∀ t ∈ Icc (0 : ℝ) T, ‖R t‖ ≤ g (t - ⌊t + 1 / 2⌋) := by
@@ -366,11 +367,13 @@ theorem unit_sharp (dieudonne_10_5_4 : Dieudonne_10_5_4)
 
 /-! ## Section 4.2: The jumps -/
 
-/-- **Theorem 4.4.** Assuming Dieudonné (7.6.1), (10.5.4), and (10.6.3) with
-the remark (10.4.6), under the hypotheses of Theorem 4.2, with the `ℰ_w(H)` of
+/-- **Theorem 4.4.** Assuming DLMF 4.22.3 and DLMF 4.22.5, Dieudonné (7.6.1), (10.5.4), and (10.6.3)
+with the remark (10.4.6), under the hypotheses of Theorem 4.2, with the `ℰ_w(H)` of
 Appendix B, the evolutions `U` of `H(t/T)` and `V` of `H(⌊t+1/2⌋/T)` satisfy
-`‖V(T) - U(T)‖ ≤ ℰ_w(H)/T`, which is equation (4.6). -/
-theorem rounded_clock_bound (dieudonne_7_6_1 : Dieudonne_7_6_1)
+`‖V(T) - U(T)‖ ≤ ℰ_w(H)/T`, which is equation (4.6). Lemma A.3(i) bounds the jumps along the
+linear interpolation between consecutive samples. -/
+theorem rounded_clock_bound (dlmf_4_22_3 : DLMF_4_22_3) (dlmf_4_22_5 : DLMF_4_22_5)
+    (dieudonne_7_6_1 : Dieudonne_7_6_1)
     (dieudonne_10_5_4 : Dieudonne_10_5_4) (dieudonne_10_6_3 : Dieudonne_10_6_3)
     [NeZero d] {T : ℕ} (hT : 1 ≤ T) {H : ℝ → 𝕄} (hH : IsTimeDepHamiltonian H)
     {L w : ℝ} (hL : HasLipschitzDerivative H L) (hw : w < 2 * π)
@@ -378,9 +381,9 @@ theorem rounded_clock_bound (dieudonne_7_6_1 : Dieudonne_7_6_1)
     ‖roundedEvolution H T T - evolution H T T‖ ≤ ℰ w L H / T := by
   have hw0 : 0 ≤ w := width_nonneg hH hwidth
   -- First five lines of the display, summed over `1 ≤ j ≤ T`.
-  have hjumps := sum_norm_Δ_le hT hH hL hw0 hw hwidth
+  have hjumps := (sum_norm_Δ_le dlmf_4_22_3) hT hH hL hw0 hw hwidth
   -- Sixth line: Theorem 4.2.
-  have hcomparison := rounded_clock_comparison dieudonne_7_6_1
+  have hcomparison := (rounded_clock_comparison dlmf_4_22_5) dieudonne_7_6_1
     dieudonne_10_5_4 dieudonne_10_6_3 hT hH hL hw hwidth
   calc
     _ ≤ (c₀ w * (‖∂H 0‖ + ‖∂H 1‖) + L / 24 + c₁ w * ‖∂H‖∞ ^ 2) / T +
@@ -394,7 +397,8 @@ theorem rounded_clock_bound (dieudonne_7_6_1 : Dieudonne_7_6_1)
 
 /-! ## Section 4.3: Transfer of continuous bounds -/
 
-/-- **Example 4.5.** Assuming Dieudonné (7.6.1), (10.5.4), and (10.6.3) with
+/-- **Example 4.5.** Assuming DLMF 4.22.3 and DLMF 4.22.5, Dieudonné (7.6.1), (10.5.4), and (10.6.3)
+with
 the remark (10.4.6), let `H`, `T`, `L`, and `w` satisfy the hypotheses of
 Theorem 4.2, with the `ℰ_w(H)` of Appendix B, let `P` and `Q` be orthogonal projectors commuting
 with `H(0)` and `H(1)`, respectively, and let `C` be real. For a target leakage `δ > 0`, assume that
@@ -403,7 +407,8 @@ with `H(0)` and `H(1)`, respectively, and let `C` be real. For a target leakage 
 Example 3.2 satisfies `‖(1 - Q) W^{(k)}_T P‖ ≤ δ`.
 
 The statement holds for every real `C`; the paper takes `C ≥ 0`. -/
-theorem unit_transfer (dieudonne_7_6_1 : Dieudonne_7_6_1)
+theorem unit_transfer (dlmf_4_22_3 : DLMF_4_22_3) (dlmf_4_22_5 : DLMF_4_22_5)
+    (dieudonne_7_6_1 : Dieudonne_7_6_1)
     (dieudonne_10_5_4 : Dieudonne_10_5_4) (dieudonne_10_6_3 : Dieudonne_10_6_3)
     [NeZero d] {T : ℕ} (hT : 1 ≤ T) {H : ℝ → 𝕄} (hH : IsTimeDepHamiltonian H)
     {L w : ℝ} (hL : HasLipschitzDerivative H L) (hw : w < 2 * π)
@@ -467,7 +472,7 @@ theorem unit_transfer (dieudonne_7_6_1 : Dieudonne_7_6_1)
           (by exact_mod_cast (Finset.mem_range.1 hj).le)
       _ = _ := by simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   have hclock : ‖roundedEvolution H T T - evolution H T T‖ ≤ E / T := by
-    exact rounded_clock_bound dieudonne_7_6_1
+    exact (rounded_clock_bound dlmf_4_22_3 dlmf_4_22_5) dieudonne_7_6_1
       dieudonne_10_5_4 dieudonne_10_6_3 hT hH hL hw hwidth
   -- Fourth line: the choices of `T` and `k`.
   have htime : (C + E) / T ≤ δ / 2 := by
@@ -493,8 +498,9 @@ theorem unit_transfer (dieudonne_7_6_1 : Dieudonne_7_6_1)
 
 /-! ## Section 4.4: Products of given unitaries -/
 
-/-- **Theorem 4.6.** Assuming Dieudonné (7.6.1), (10.5.4), and (10.6.3) with
-the remark (10.4.6), let `T ≥ 1` be an integer and let `H` be a twice continuously differentiable
+/-- **Theorem 4.6.** Assuming Higham, Theorem 11.1, DLMF 4.22.3 and DLMF 4.22.5,
+Dieudonné (7.6.1), (8.11.2), (10.5.4), and (10.6.3) with the remark (10.4.6), and Bhatia,
+Example X.4.2(v), let `T ≥ 1` be an integer and let `H` be a twice continuously differentiable
 time-dependent Hamiltonian with sample width `w < 2π` and every `H(s)` with
 eigenvalue differences of modulus at most `w`, and let `W = e^{-iH}`. Then the evolution `U` of
 `H(t/T)` and `V(T) = e^{-iH(1)/2} W((T-1)/T) ⋯ W(0) e^{iH(0)/2}` satisfy
@@ -502,8 +508,12 @@ eigenvalue differences of modulus at most `w`, and let `W = e^{-iH}`. Then the e
 
 The `C²` hypothesis supplies the Lipschitz constant `‖H''‖∞`; no separate Lipschitz
 constant is assumed. -/
-theorem unitary_products (dieudonne_7_6_1 : Dieudonne_7_6_1)
+theorem unitary_products (higham_11_1 : Higham_Theorem_11_1)
+    (dlmf_4_22_3 : DLMF_4_22_3) (dlmf_4_22_5 : DLMF_4_22_5)
+    (dieudonne_7_6_1 : Dieudonne_7_6_1)
+    (dieudonne_8_11_2 : Dieudonne_8_11_2)
     (dieudonne_10_5_4 : Dieudonne_10_5_4) (dieudonne_10_6_3 : Dieudonne_10_6_3)
+    (bhatia_X_4_2_v : Bhatia_Example_X_4_2_v)
     [NeZero d] {T : ℕ} (hT : 1 ≤ T) {H : ℝ → 𝕄} (hH : IsTimeDepHamiltonian H)
     {w : ℝ} (hw : w < 2 * π)
     (hSampleWidth : HasSampleWidth H T w) (hC2 : IsC2Family H) (hwidth : HasWidth H w) :
@@ -521,15 +531,15 @@ theorem unitary_products (dieudonne_7_6_1 : Dieudonne_7_6_1)
   -- The constants `κ`, `c₀`, `c₁`, `𝒩(w)`, `𝒩'(w)`, and `𝒩(w) - 𝒩(0)` are nonnegative.
   have hw0 : 0 ≤ w := width_nonneg hH hSampleWidth
   have hκ : 0 ≤ κ w := κ_nonneg_of_width hw0 hw
-  have hc0 := c₀_nonneg_of_width hw0 hw
+  have hc0 := (c₀_nonneg_of_width dlmf_4_22_5) hw0 hw
   have hc1 : 0 ≤ c₁ w := by unfold c₁; positivity
-  have hN := 𝒩_nonneg_of_width hw0 hw
-  have hN' : 0 ≤ 𝒩' w := deriv_𝒩_nonneg hw0 hw
-  have htail : 0 ≤ 𝒩 w - 𝒩 0 := sub_nonneg.mpr (𝒩_zero_le hw0 hw)
+  have hN := (𝒩_nonneg_of_width dlmf_4_22_3) hw0 hw
+  have hN' : 0 ≤ 𝒩' w := (deriv_𝒩_nonneg dlmf_4_22_3) hw0 hw
+  have htail : 0 ≤ 𝒩 w - 𝒩 0 := sub_nonneg.mpr ((𝒩_zero_le dlmf_4_22_3) hw0 hw)
   /- "As `W` is `C²` and satisfies (4.7) with `a` the least eigenvalue of `H`, `H` is the logarithm
   of Lemma A.2, so `‖H'‖ ≤ κ ‖W'‖` and `‖H''‖ ≤ κ ‖W''‖ + ‖W'‖²/cos²(w/4)`", and the same for the
   suprema over `[0,1]`. -/
-  have hlog := log_derivative_bounds hH hw0 hw hC2 hwidth
+  have hlog := log_derivative_bounds higham_11_1 dieudonne_8_11_2 hH hw0 hw hC2 hwidth
   have hW1 : ContinuousOn (∂W) (Icc (0 : ℝ) 1) :=
     hC2.exp.deriv_contDiffOn.continuousOn
   have hW2 : ContinuousOn (∂∂W) (Icc (0 : ℝ) 1) := hC2.exp.continuousOn_deriv2
@@ -554,9 +564,10 @@ theorem unitary_products (dieudonne_7_6_1 : Dieudonne_7_6_1)
         add_le_add (hlog 0 (by norm_num)).1 (hlog 1 (by norm_num)).1
       _ = _ := by ring
   -- First two lines of the display, summed over `1 ≤ j ≤ T`: Lemma A.3(ii) for `Ω = H`.
-  have hjump := jump_sum_le hT hH hw0 hw hwidth hC2
+  have hjump := (jump_sum_le dlmf_4_22_3) bhatia_X_4_2_v hT hH hw0 hw hwidth hC2
   -- Third line: Theorem 4.2 with `L = ‖H''‖∞`.
-  have hclock := rounded_clock_comparison dieudonne_7_6_1 dieudonne_10_5_4 dieudonne_10_6_3 hT hH
+  have hclock := (rounded_clock_comparison dlmf_4_22_5) dieudonne_7_6_1 dieudonne_10_5_4
+    dieudonne_10_6_3 hT hH
     hC2.hasLipschitzDerivative hw hSampleWidth
   -- Fourth and fifth lines: the sum of the second line over `1 ≤ j ≤ T`.
   have hcombined : ‖roundedEvolution H T T - evolution H T T‖ ≤
@@ -585,8 +596,10 @@ theorem unitary_products (dieudonne_7_6_1 : Dieudonne_7_6_1)
         (mul_le_mul_of_nonneg_left hfirst (by positivity))
     _ = ℰtilde w W := by unfold ℰtilde c₂; ring
 
-/-- **Theorem 4.7.** Assuming Dieudonné (7.6.1), (10.5.4), and (10.6.3) with
-the remark (10.4.6), let `T ≥ 1` be an integer, let a
+/-- **Theorem 4.7.** Assuming Higham, Theorem 11.1, DLMF 4.22.3 and DLMF 4.22.5,
+Dieudonné (7.6.1), (8.11.2), (10.5.4),
+and (10.6.3) with
+the remark (10.4.6), and Bhatia, Example X.4.2(v), let `T ≥ 1` be an integer, let a
 twice continuously differentiable unitary family `W` have a band of eigenvalues
 `{e^{-iθ} : α(s) < θ < β(s)}` with `α < β < α + 2π`, eigenphase gap continuous in `s`, and endpoint
 projectors `P` and `Q`, and let `ϑ` be the least eigenphase gap over `s ∈ [0,1]`. Let `U` be the
@@ -595,8 +608,12 @@ evolution of `H(t/T)` for the Hermitian `H(s)` with `e^{-iH(s)} = W(s)` and spec
 `‖(1 - Q) W((T-1)/T) ⋯ W(0) P‖ ≤ ‖(1 - Q) U(T) P‖ + ℰ̃_w(W)/T`.
 
 The statement does not assume a constant number of eigenvalues in the band. -/
-theorem walk_leakage (dieudonne_7_6_1 : Dieudonne_7_6_1)
+theorem walk_leakage (higham_11_1 : Higham_Theorem_11_1)
+    (dlmf_4_22_3 : DLMF_4_22_3) (dlmf_4_22_5 : DLMF_4_22_5)
+    (dieudonne_7_6_1 : Dieudonne_7_6_1)
+    (dieudonne_8_11_2 : Dieudonne_8_11_2)
     (dieudonne_10_5_4 : Dieudonne_10_5_4) (dieudonne_10_6_3 : Dieudonne_10_6_3)
+    (bhatia_X_4_2_v : Bhatia_Example_X_4_2_v)
     [NeZero d] {T : ℕ} (hT : 1 ≤ T) {W : ℝ → 𝕄} (hC2 : IsC2Family W) {α β : ℝ → ℝ}
     (hband : IsArcBandFamily W α β)
     (hgap : IsContinuousFamily (fun s ↦ eigenphaseGap (W s) (α s) (β s)))
@@ -660,7 +677,7 @@ theorem walk_leakage (dieudonne_7_6_1 : Dieudonne_7_6_1)
     intro s hs
     exact (hband.isArcBand hs).isUnitary
   -- "... and `H` is `C²` by Lemma A.2": `H` is the logarithm of Lemma A.2, by its uniqueness.
-  obtain ⟨K, -, -, hKunique, hKC2, -⟩ := walk_log hw0 hw hℓ hW harc hC2
+  obtain ⟨K, -, -, hKunique, hKC2, -⟩ := walk_log higham_11_1 dieudonne_8_11_2 hw0 hw hℓ hW harc hC2
   have hHK : EqOn H K (Icc 0 1) := by
     intro s hs
     exact hKunique s hs (H s) (@hH s hs) (hspectrum s hs).2 (hexp s hs)
@@ -686,7 +703,10 @@ theorem walk_leakage (dieudonne_7_6_1 : Dieudonne_7_6_1)
   have hcomparison :
       ‖exp (-(I / 2) • H 1) * sampleProduct W T * exp ((I / 2) • H 0) -
         evolution H T T‖ ≤ ℰtilde w W / T := by
-    have h := unitary_products dieudonne_7_6_1 dieudonne_10_5_4 dieudonne_10_6_3
+    have h := unitary_products higham_11_1 dlmf_4_22_3 dlmf_4_22_5
+      dieudonne_7_6_1 dieudonne_8_11_2
+      dieudonne_10_5_4
+      dieudonne_10_6_3 bhatia_X_4_2_v
       hT hH hw hHsample hHC2 hHwidth
     dsimp only at h
     rw [hproducts, hℰ] at h

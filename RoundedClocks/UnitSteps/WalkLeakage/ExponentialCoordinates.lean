@@ -51,9 +51,6 @@ def walk_evalCLM (v : 𝔼) : 𝕄 →L[ℂ] 𝔼 :=
     ((LinearMap.applyₗ v) ∘ₗ ContinuousLinearMap.coeLM ℂ ∘ₗ
       (Matrix.toEuclideanCLM (n := Fin d) (𝕜 := ℂ)).toAlgEquiv.toLinearMap)
 
-/-- `walk_evalCLM v X = X v`. -/
-theorem walk_evalCLM_apply (v : 𝔼) (X : 𝕄) : walk_evalCLM v X = 𝒯 X v := rfl
-
 /-- The exponential series `e^{zX} = Σ_n (z^n/n!) X^n`. -/
 theorem walk_hasSum_exp_smul (X : 𝕄) (z : ℂ) :
     HasSum (fun n : ℕ ↦ ((Nat.factorial n : ℂ)⁻¹ * z ^ n) • X ^ n)
@@ -90,10 +87,10 @@ theorem walk_inner_phase_eigenvectorBasis {H : Matrix (Fin d) (Fin d) ℂ}
       Complex.exp (-Complex.I * (hH.eigenvalues j : ℂ)) *
         ⟪hH.eigenvectorBasis j, v⟫_ℂ := by
     apply HasSum.unique (hs.congr_fun fun n ↦ ?_) ht
-    simp only [L, ContinuousLinearMap.comp_apply, map_smul, walk_evalCLM_apply,
-      innerSL_apply_apply, smul_eq_mul, hp, mul_pow]
+    simp only [L, ContinuousLinearMap.comp_apply, map_smul,
+      innerSL_apply_apply, smul_eq_mul, mul_pow]
+    rw [show walk_evalCLM v (H ^ n) = 𝒯 (H ^ n) v from rfl, hp]
     ring
-  simpa only [L, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
-    walk_evalCLM_apply] using he
+  simpa only [L, ContinuousLinearMap.comp_apply, innerSL_apply_apply] using he
 
 end RoundedClocks

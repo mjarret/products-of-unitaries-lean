@@ -27,8 +27,8 @@ variable {n : ℕ}
 
 local notation "Mat" => Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ
 
-/-- Weyl: each ordered eigenvalue of `(1-x)H₀ + xH₁` is Lipschitz in `x` with constant `‖H₁ - H₀‖`.
--/
+/-- Assuming Weyl's perturbation theorem (Bhatia, Corollary III.2.6), each ordered eigenvalue of
+`(1-x)H₀ + xH₁` is Lipschitz in `x` with constant `‖H₁ - H₀‖`. -/
 theorem eigen_lipschitz (bhatia : Bhatia_Corollary_III_2_6)
     {H₀ H₁ : Mat} (h₀ : IsHermitian H₀)
     (h₁ : IsHermitian H₁) (k : Fin (n + 1)) (x y : ℝ) :
@@ -42,7 +42,8 @@ theorem eigen_lipschitz (bhatia : Bhatia_Corollary_III_2_6)
   simpa only [gapEigen, Function.comp_apply, finCongr_apply, gapInterp_sub,
     norm_smul, Real.norm_eq_abs, mul_comm] using h
 
-/-- Each ordered eigenvalue of `(1-x)H₀ + xH₁` is continuous in `x`. -/
+/-- Assuming Weyl's perturbation theorem (Bhatia, Corollary III.2.6), each ordered eigenvalue of
+`(1-x)H₀ + xH₁` is continuous in `x`. -/
 theorem eigen_continuous (bhatia : Bhatia_Corollary_III_2_6)
     {H₀ H₁ : Mat} (h₀ : IsHermitian H₀)
     (h₁ : IsHermitian H₁) (k : Fin (n + 1)) :
@@ -68,8 +69,9 @@ theorem eq_zero_iff_of_separated {f : ℝ → ℝ} {g : ℝ} (hg : 0 < g)
       ha hb hf hmid
     rcases hsep z hz with heq | hge <;> linarith
 
-/-- As `Γ_* > 0`, the least eigenvalue keeps its multiplicity: an ordered eigenvalue that equals the
-least eigenvalue at one `x ∈ [0,1]` equals it at every `x ∈ [0,1]`. -/
+/-- Assuming Weyl's perturbation theorem (Bhatia, Corollary III.2.6), as `Γ_* > 0`, the least
+eigenvalue keeps its multiplicity: an ordered eigenvalue that equals the least eigenvalue at one
+`x ∈ [0,1]` equals it at every `x ∈ [0,1]`. -/
 theorem ground_indices_constant (bhatia : Bhatia_Corollary_III_2_6)
     {H₀ H₁ : Mat}
     (h₀ : IsHermitian H₀) (h₁ : IsHermitian H₁) (Gamma : ℝ → ℝ) {g : ℝ}
@@ -94,8 +96,9 @@ theorem ground_indices_constant (bhatia : Bhatia_Corollary_III_2_6)
     · exact Or.inr ((hlow z hz).trans ((hGamma z hz).2 k hlt))
   simpa only [sub_eq_zero] using eq_zero_iff_of_separated hg hcont hsep hx hy
 
-/-- One ordered eigenvalue is the first above the least eigenvalue for every `x ∈ [0,1]`, so `Γ` is
-its difference from the least eigenvalue. -/
+/-- Assuming Weyl's perturbation theorem (Bhatia, Corollary III.2.6), one ordered eigenvalue is the
+first above the least eigenvalue for every `x ∈ [0,1]`, so `Γ` is its difference from the least
+eigenvalue. -/
 theorem first_excited_fixed (bhatia : Bhatia_Corollary_III_2_6)
     {H₀ H₁ : Mat}
     (h₀ : IsHermitian H₀) (h₁ : IsHermitian H₁) (Gamma : ℝ → ℝ) {g : ℝ}
@@ -141,8 +144,8 @@ theorem first_excited_fixed (bhatia : Bhatia_Corollary_III_2_6)
     (gapInterp_hermitian h₀ h₁ x).eigenvalues₀_antitone hjk
   linarith
 
-/-- `Γ` is Lipschitz with constant `2‖H₁ - H₀‖`, for `Γ` given as the least positive difference from
-the least eigenvalue. -/
+/-- Assuming Weyl's perturbation theorem (Bhatia, Corollary III.2.6), `Γ` is Lipschitz with constant
+`2‖H₁ - H₀‖`, for `Γ` given as the least positive difference from the least eigenvalue. -/
 theorem gap_lipschitz (bhatia : Bhatia_Corollary_III_2_6)
     {H₀ H₁ : Mat}
     (h₀ : IsHermitian H₀) (h₁ : IsHermitian H₁) (Gamma : ℝ → ℝ) {g : ℝ}
@@ -162,8 +165,9 @@ theorem gap_lipschitz (bhatia : Bhatia_Corollary_III_2_6)
       ring
     _ ≤ _ := (abs_sub _ _).trans (by linarith)
 
-/-- Example 5.1: as `Γ_* > 0`, the least eigenvalue keeps its multiplicity, so
-`Γ(x) = leastEigenvalueGap ((1-x)H₀ + xH₁)` is Lipschitz with constant `2‖H₁ - H₀‖`. -/
+/-- Assuming Weyl's perturbation theorem (Bhatia, Corollary III.2.6), Example 5.1: as `Γ_* > 0`, the
+least eigenvalue keeps its multiplicity, so `Γ(x) = leastEigenvalueGap ((1-x)H₀ + xH₁)` is Lipschitz
+with constant `2‖H₁ - H₀‖`. -/
 theorem leastEigenvalueGap_lipschitz (bhatia : Bhatia_Corollary_III_2_6) {H₀ H₁ : Mat}
     (h₀ : IsHermitian H₀) (h₁ : IsHermitian H₁)
     (hΓstar : 0 < sInf ((fun x : ℝ ↦ leastEigenvalueGap (gapInterp H₀ H₁ x)) '' Icc 0 1))

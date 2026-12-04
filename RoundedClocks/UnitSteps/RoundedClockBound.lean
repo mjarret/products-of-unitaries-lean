@@ -138,12 +138,13 @@ theorem 𝒩ad_smul (Ω E : 𝕄) (c : ℝ) : 𝒩ad Ω (c • E) = c • 𝒩ad
   · simp
   · simp
 
-/-- Equation (A.1): under the width hypothesis, `‖𝒩([Ω,·])E‖ ≤ 𝒩(w) ‖E‖`. -/
-theorem norm_𝒩ad_le [NeZero d] {Ω : 𝕄} (hΩ : IsHermitian Ω) {w : ℝ} (hw0 : 0 ≤ w)
+/-- Assuming DLMF 4.22.3, Equation (A.1): under the width hypothesis, `‖𝒩([Ω,·])E‖ ≤ 𝒩(w) ‖E‖`. -/
+theorem norm_𝒩ad_le (dlmf_4_22_3 : DLMF_4_22_3)
+    [NeZero d] {Ω : 𝕄} (hΩ : IsHermitian Ω) {w : ℝ} (hw0 : 0 ≤ w)
     (hw : w < 2 * π) (hwidth : HasEigenvalueDifferences Ω w) (E : 𝕄) :
     ‖𝒩ad Ω E‖ ≤ 𝒩 w * ‖E‖ := by
-  rw [← multiplierSeriesOp_eq_𝒩ad hΩ hw0 hw hwidth]
-  exact norm_multiplierSeriesOp_le hΩ hw0 hw hwidth
+  rw [← (multiplierSeriesOp_eq_𝒩ad dlmf_4_22_3) hΩ hw0 hw hwidth]
+  exact (norm_multiplierSeriesOp_le dlmf_4_22_3) hΩ hw0 hw hwidth
 
 /-! ### The jumps -/
 
@@ -167,11 +168,12 @@ theorem norm_sub_le_integrated_deriv {F : ℝ → 𝕄} {C : ℝ}
         intervalIntegrable_const hbound
     _ = C := by simp
 
-/-- Proof of Theorem 4.4, third and fourth lines: along `Ω(u) = A + u (B - A)`, where
+/-- Assuming DLMF 4.22.3, proof of Theorem 4.4, third and fourth lines: along `Ω(u) = A + u (B -
+A)`, where
 `Ω' = B - A` and `Ω'' = 0`, the integral of the norm of the derivative and Lemma A.3(i) give
 `‖𝒩([B,·])Ω' - 𝒩([A,·])Ω'‖ ≤ 2𝒩'(w) ‖Ω'‖²`. The proof of Theorem 4.4 takes `A = H(l)` and
 `B = H(r)`. -/
-theorem norm_𝒩ad_segment_le
+theorem norm_𝒩ad_segment_le (dlmf_4_22_3 : DLMF_4_22_3)
     [NeZero d] {A B : 𝕄} (hA : IsHermitian A) (hB : IsHermitian B) {w : ℝ} (hw0 : 0 ≤ w)
     (hw : w < 2 * π) (hAw : HasEigenvalueDifferences A w) (hBw : HasEigenvalueDifferences B w) :
     ‖𝒩ad B (B - A) - 𝒩ad A (B - A)‖ ≤ 2 * deriv 𝒩 w * ‖B - A‖ ^ 2 := by
@@ -190,11 +192,11 @@ theorem norm_𝒩ad_segment_le
     change derivWithin (∂Ω) (Icc 0 1) u = 0
     rw [derivWithin_congr (f := fun _ ↦ B - A) (fun x hx ↦ hΩ' x hx) (hΩ' u hu)]
     simp
-  obtain ⟨hC1, hbd⟩ := end_value hw0 hw hΩC2 hΩH hΩw
+  obtain ⟨hC1, hbd⟩ := (endValue_part_i dlmf_4_22_3) hw0 hw hΩH hΩw hΩC2
   have hf : ∀ u ∈ Icc (0 : ℝ) 1,
       ‖∂(fun t ↦ 𝒩ad (Ω t) (∂Ω t)) u‖ ≤ 2 * deriv 𝒩 w * ‖B - A‖ ^ 2 := by
     intro u hu
-    have h := (hbd u hu).1
+    have h := hbd u hu
     rwa [hΩ'' u hu, hΩ' u hu, norm_zero, mul_zero, zero_add] at h
   have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
   have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
@@ -203,41 +205,30 @@ theorem norm_𝒩ad_segment_le
     (hC1.continuousOn_derivWithin (uniqueDiffOn_Icc zero_lt_one) (by norm_num)) hf
   have hΩ0 : Ω 0 = A := by simp [hΩdef]
   have hΩ1 : Ω 1 = B := by simp [hΩdef]
-  simp only [endValue, hΩ0, hΩ1, hΩ' 0 h0, hΩ' 1 h1] at hend
+  simp only [hΩ0, hΩ1, hΩ' 0 h0, hΩ' 1 h1] at hend
   exact hend
 
-/-- Proof of Theorem 4.4, first five lines of the display: for `1 ≤ j ≤ T`,
+/-- Assuming DLMF 4.22.3, proof of Theorem 4.4, first five lines of the display: for `1 ≤ j ≤ T`,
 `‖Δ_j‖ ≤ (𝒩(w) L + 2𝒩'(w) ‖H'‖∞²)/T²`. -/
-theorem norm_Δ_le [NeZero d]
+theorem norm_Δ_le (dlmf_4_22_3 : DLMF_4_22_3)
+    [NeZero d]
     {T j : ℕ} (hj : 1 ≤ j) (hjT : j ≤ T) {H : ℝ → 𝕄} (hH : IsTimeDepHamiltonian H)
     {L w : ℝ} (hL : HasLipschitzDerivative H L) (hw0 : 0 ≤ w) (hw : w < 2 * π)
     (hwidth : HasSampleWidth H T w) :
     ‖Δ H T j‖ ≤ (𝒩 w * L + 2 * deriv 𝒩 w * ‖∂H‖∞ ^ 2) / T ^ 2 := by
   have hT : (0 : ℝ) < T := by exact_mod_cast (show 0 < T by omega)
-  have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast hj
-  have hjT' : (j : ℝ) ≤ T := by exact_mod_cast hjT
   unfold Δ
   set l : ℝ := ((j : ℝ) - 1) / T with hl_def
   set r : ℝ := (j : ℝ) / T with hr_def
-  have hl0 : 0 ≤ l := div_nonneg (by linarith) hT.le
-  have hr1 : r ≤ 1 := (div_le_one hT).2 hjT'
-  have hrl : r - l = 1 / T := by
-    rw [hl_def, hr_def]
-    field_simp
-    ring
-  have hlr : l ≤ r := by
-    have : (0 : ℝ) < 1 / T := by positivity
-    linarith
-  have hlI : l ∈ Icc (0 : ℝ) 1 := ⟨hl0, hlr.trans hr1⟩
-  have hrI : r ∈ Icc (0 : ℝ) 1 := ⟨hl0.trans hlr, hr1⟩
+  obtain ⟨hlI, hrI, hlr, hrl⟩ := sample_cell_bounds hj hjT
   have hHl := @hH l hlI
   have hHr := @hH r hrI
   have hwr : HasEigenvalueDifferences (H r) w := hwidth j hjT
   have hwl : HasEigenvalueDifferences (H l) w := by
     have h := hwidth (j - 1) (by omega)
     rwa [Nat.cast_sub hj, Nat.cast_one] at h
-  have hN0 := 𝒩_nonneg_of_width hw0 hw
-  have hN'0 := deriv_𝒩_nonneg hw0 hw
+  have hN0 := (𝒩_nonneg_of_width dlmf_4_22_3) hw0 hw
+  have hN'0 := (deriv_𝒩_nonneg dlmf_4_22_3) hw0 hw
   -- Fourth line: `‖H'(r) - T Ω'‖ ≤ L/(2T)` and `‖T Ω' - H'(l)‖ ≤ L/(2T)`, with
   -- `Ω' = H(r) - H(l)`.
   have hscale {X : 𝕄} (hX : ‖X‖ ≤ L * (r - l) ^ 2 / 2) : ‖(T : ℝ) • X‖ ≤ L / (2 * T) := by
@@ -254,19 +245,19 @@ theorem norm_Δ_le [NeZero d]
         mul_one_div_cancel hT.ne', one_smul]
       abel
     rw [he, norm_neg]
-    exact hscale (norm_taylor_right_le hL hl0 hlr hr1)
+    exact hscale (norm_taylor_right_le hL hlI.1 hlr hrI.2)
   have hTl : ‖(T : ℝ) • (H r - H l) - ∂H l‖ ≤ L / (2 * T) := by
     have he : (T : ℝ) • (H r - H l) - ∂H l =
         (T : ℝ) • (H r - H l - (r - l) • ∂H l) := by
       rw [hrl, smul_sub (T : ℝ) (H r - H l), smul_smul, mul_one_div_cancel hT.ne', one_smul]
     rw [he]
-    exact hscale (norm_taylor_left_le hL hl0 hlr hr1)
+    exact hscale (norm_taylor_left_le hL hlI.1 hlr hrI.2)
   -- Fifth line: `‖Ω'‖ ≤ ‖H'‖∞/T`.
   have hD : ‖H r - H l‖ ≤ ‖∂H‖∞ / T := by
     have h := norm_sub_le_supNorm_mul hL hlI hrI
     rwa [hrl, Real.norm_of_nonneg (by positivity), mul_one_div] at h
   -- Third and fourth lines: the change of `𝒩([Ω(u),·])Ω'` from `u = 0` to `u = 1`.
-  have hjump := norm_𝒩ad_segment_le hHl hHr hw0 hw hwl hwr
+  have hjump := (norm_𝒩ad_segment_le dlmf_4_22_3) hHl hHr hw0 hw hwl hwr
   -- First two lines: add and subtract `𝒩([Ω(1),·]) TΩ'` and `𝒩([Ω(0),·]) TΩ'`, as
   -- `Ω(0) = H(l)` and `Ω(1) = H(r)`.
   have hsplit : 𝒩ad (H r) (∂H r) - 𝒩ad (H l) (∂H l) =
@@ -291,7 +282,8 @@ theorem norm_Δ_le [NeZero d]
       -- Lemma A.3(i) and `Ω'' = 0`, for the last.
       _ ≤ 𝒩 w * ‖∂H r - (T : ℝ) • (H r - H l)‖ + 𝒩 w * ‖(T : ℝ) • (H r - H l) - ∂H l‖ +
           T * (2 * deriv 𝒩 w * ‖H r - H l‖ ^ 2) :=
-        add_le_add (add_le_add (norm_𝒩ad_le hHr hw0 hw hwr _) (norm_𝒩ad_le hHl hw0 hw hwl _))
+        add_le_add (add_le_add ((norm_𝒩ad_le dlmf_4_22_3) hHr hw0 hw hwr _) ((norm_𝒩ad_le
+          dlmf_4_22_3) hHl hw0 hw hwl _))
           (mul_le_mul_of_nonneg_left hjump hT.le)
       -- Line 4: `‖H'(r) - TΩ'‖ ≤ L/(2T)` and `‖TΩ' - H'(l)‖ ≤ L/(2T)`.
       _ ≤ 𝒩 w * (L / (2 * T)) + 𝒩 w * (L / (2 * T)) +
@@ -312,9 +304,9 @@ theorem norm_Δ_le [NeZero d]
       field_simp
       ring
 
-/-- Proof of Theorem 4.4, summing the jump bound over `1 ≤ j ≤ T`:
+/-- Assuming DLMF 4.22.3, proof of Theorem 4.4, summing the jump bound over `1 ≤ j ≤ T`:
 `∑_{j=1}^T ‖Δ_j‖ ≤ (𝒩(w) L + 2𝒩'(w) ‖H'‖∞²)/T`. -/
-theorem sum_norm_Δ_le
+theorem sum_norm_Δ_le (dlmf_4_22_3 : DLMF_4_22_3)
     [NeZero d] {T : ℕ} (hT : 1 ≤ T) {H : ℝ → 𝕄} (hH : IsTimeDepHamiltonian H)
     {L w : ℝ} (hL : HasLipschitzDerivative H L) (hw0 : 0 ≤ w) (hw : w < 2 * π)
     (hwidth : HasSampleWidth H T w) :
@@ -322,7 +314,7 @@ theorem sum_norm_Δ_le
   have hTr : (0 : ℝ) < T := by exact_mod_cast (show 0 < T by omega)
   calc
     _ ≤ ∑ _j ∈ Finset.Icc 1 T, (𝒩 w * L + 2 * deriv 𝒩 w * ‖∂H‖∞ ^ 2) / T ^ 2 :=
-      Finset.sum_le_sum fun j hj ↦ norm_Δ_le
+      Finset.sum_le_sum fun j hj ↦ (norm_Δ_le dlmf_4_22_3)
         (Finset.mem_Icc.1 hj).1 (Finset.mem_Icc.1 hj).2 hH hL hw0 hw hwidth
     _ = _ := by
       rw [Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]

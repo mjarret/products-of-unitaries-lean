@@ -14,7 +14,7 @@ public import RoundedClocks.UnitSteps.Basic
 The proof of Theorem 4.2 (`rounded_clock_comparison`) applies Theorem 2.2 to `K(t) = H(t/T)` and
 `G(t) = H(⌊t+1/2⌋/T)` for `t ∈ [0,T]`, with the correction of Lemma A.1 for every sample `H(j/T)`.
 This gives (4.5). Lemma A.1(ii) bounds its boundary values `Y(0)` and `Y(T)`, and the display
-after (4.5) bounds its residual. The jumps `Δ_j` remain. This file proves the steps:
+after (4.5) bounds its residual. The jumps `Δ_j` enter separately. This file proves the steps:
 
 * the rounded clock `⌊t + 1/2⌋` equals `j` for `j - 1/2 ≤ t < j + 1/2` (`floor_add_half_eq`), so
   `τ = t - ⌊t + 1/2⌋` lies in `[-1/2, 1/2]` (`sub_round_mem_Icc`) and a function of the rounded
@@ -75,9 +75,9 @@ theorem isRegulated_round (F : ℝ → 𝕄) (a b : ℝ) :
 
 /-! ### The two evolutions -/
 
-/-- For a continuous time-dependent Hamiltonian `H` and an integer `T ≥ 1`, the family
-`K(t) = H(t/T)` for `t ∈ [0,T]` is regulated and Hermitian, and it generates the evolution `U` of
-`H` over time `T`. -/
+/-- Assuming Dieudonné (10.5.4) and (10.6.3), with the remark (10.4.6), for a continuous
+time-dependent Hamiltonian `H` and an integer `T ≥ 1`, the family `K(t) = H(t/T)` for `t ∈ [0,T]` is
+regulated and Hermitian, and it generates the evolution `U` of `H` over time `T`. -/
 theorem generates_evolution (dieudonne_10_5_4 : Dieudonne_10_5_4)
     (dieudonne_10_6_3 : Dieudonne_10_6_3) {T : ℕ} (hT : 1 ≤ T) {H : ℝ → 𝕄}
     (hH : IsTimeDepHamiltonian H) (hHc : ContinuousOn H (Icc 0 1)) :
@@ -94,9 +94,9 @@ theorem generates_evolution (dieudonne_10_5_4 : Dieudonne_10_5_4)
   exact ⟨hKreg, hKh,
     generates_evolutionOf dieudonne_10_5_4 dieudonne_10_6_3 hT0.le hKreg hKh⟩
 
-/-- For a time-dependent Hamiltonian `H` and an integer `T ≥ 1`, the family
-`G(t) = H(⌊t+1/2⌋/T)` for `t ∈ [0,T]`, which is `H` run on the rounded clock, is regulated and
-Hermitian, and it generates the evolution `V`. -/
+/-- Assuming Dieudonné (10.5.4) and (10.6.3), with the remark (10.4.6), for a time-dependent
+Hamiltonian `H` and an integer `T ≥ 1`, the family `G(t) = H(⌊t+1/2⌋/T)` for `t ∈ [0,T]`, which is
+`H` run on the rounded clock, is regulated and Hermitian, and it generates the evolution `V`. -/
 theorem generates_roundedEvolution (dieudonne_10_5_4 : Dieudonne_10_5_4)
     (dieudonne_10_6_3 : Dieudonne_10_6_3) {T : ℕ} (hT : 1 ≤ T) {H : ℝ → 𝕄}
     (hH : IsTimeDepHamiltonian H) :
@@ -238,20 +238,6 @@ theorem width_nonneg [NeZero d] {T : ℕ} {H : ℝ → 𝕄} (hH : IsTimeDepHami
   have hx := hH0.eigenvalues_mem_spectrum_real 0
   simpa using h0 _ hx _ hx
 
-/-- `‖H'(s)‖ ≤ ‖H'‖∞` for `s ∈ [0,1]`; the supremum is finite as `H'` is Lipschitz. -/
-theorem norm_deriv_le_supNorm {H : ℝ → 𝕄} {L : ℝ} (hL : HasLipschitzDerivative H L) {s : ℝ}
-    (hs : s ∈ Icc (0 : ℝ) 1) : ‖∂H s‖ ≤ ‖∂H‖∞ := by
-  refine le_csSup ⟨‖∂H 0‖ + |L|, ?_⟩ (mem_image_of_mem (fun t ↦ ‖∂H t‖) hs)
-  rintro y ⟨t, ht, rfl⟩
-  have h := hL.2 t ht 0 (left_mem_Icc.2 zero_le_one)
-  have h1 : L * |t - 0| ≤ |L| := by
-    rw [sub_zero, abs_of_nonneg ht.1]
-    exact (mul_le_mul_of_nonneg_right (le_abs_self L) ht.1).trans
-      (mul_le_of_le_one_right (abs_nonneg L) ht.2)
-  have h2 := norm_sub_norm_le (∂H t) (∂H 0)
-  dsimp only
-  linarith
-
 /-- The mean value bound `‖H(b) - H(a)‖ ≤ ‖H'‖∞ |b - a|` for `a, b ∈ [0,1]`. -/
 theorem norm_sub_le_supNorm_mul {H : ℝ → 𝕄} {L : ℝ} (hL : HasLipschitzDerivative H L)
     {a b : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) (hb : b ∈ Icc (0 : ℝ) 1) :
@@ -261,12 +247,14 @@ theorem norm_sub_le_supNorm_mul {H : ℝ → 𝕄} {L : ℝ} (hL : HasLipschitzD
 
 /-! ### The correction of Lemma A.1 at every sample -/
 
-/-- Lemma A.1 at every sample. For `0 ≤ j ≤ T` there is `Z_j(τ)` for `|τ| ≤ 1/2` that solves
+/-- Assuming DLMF 4.22.5, Lemma A.1 at every sample. For `0 ≤ j ≤ T` there is `Z_j(τ)` for `|τ| ≤
+1/2` that solves
 `Z_j' + i[H(j/T), Z_j] = τ H'(j/T)`, with end values `𝒩([H(j/T),·])H'(j/T)`,
 `‖Z_j(0)‖ ≤ c₀ ‖H'(j/T)‖`, and `‖Z_j(τ)‖ ≤ ‖Z_j(0)‖ + τ² ‖H'(j/T)‖/2`. The correction of the proof
 of Theorem 4.2 for `|t - j| < 1/2` is `Y(t) = Z_j(t - j)/T`, which solves (4.2) with
 `Ω = H(j/T)` and `D = H'(j/T)/T`. -/
-theorem exists_sample_corrections [NeZero d] {T : ℕ} {H : ℝ → 𝕄}
+theorem exists_sample_corrections (dlmf_4_22_5 : DLMF_4_22_5)
+    [NeZero d] {T : ℕ} {H : ℝ → 𝕄}
     (hH : IsTimeDepHamiltonian H) {w : ℝ} (hw : w < 2 * π) (hwidth : HasSampleWidth H T w) :
     ∃ Z : ℕ → ℝ → 𝕄,
       (∀ j ≤ T, ∀ τ ∈ Icc (-1 / 2 : ℝ) (1 / 2), HasDerivWithinAt (Z j)
@@ -288,7 +276,7 @@ theorem exists_sample_corrections [NeZero d] {T : ℕ} {H : ℝ → 𝕄}
     by_cases hj : j ≤ T
     · have hjs : (j : ℝ) / T ∈ Icc (0 : ℝ) 1 :=
         unitInterval.div_mem (Nat.cast_nonneg j) (Nat.cast_nonneg T) (by exact_mod_cast hj)
-      obtain ⟨Z, -, hZ⟩ := cell hw0 hw (@hH _ hjs) (hwidth j hj) (∂H (j / T))
+      obtain ⟨Z, -, hZ⟩ := (cell dlmf_4_22_5) hw0 hw (@hH _ hjs) (hwidth j hj) (∂H (j / T))
       exact ⟨Z, fun _ ↦ hZ⟩
     · exact ⟨0, fun h ↦ absurd h hj⟩
   -- `choose` gives a `Z j` for every natural `j`; for `j > T` it is `0` and is never used.

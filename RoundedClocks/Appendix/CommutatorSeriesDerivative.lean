@@ -96,20 +96,4 @@ theorem summable_multiplierCoeff_deriv {r : ℝ} (hr0 : 0 ≤ r) (hr : r < 2 * �
   exact summable_coeff_deriv multiplierCoeff_nonneg hr0 hrR
     (summable_multiplierCoeff_power (by rw [abs_of_nonneg (hr0.trans hrR.le)]; linarith))
 
-section BanachAlgebra
-
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] [NormOneClass A]
-
-omit [CompleteSpace A] in
-/-- The termwise derivative series `∑ νₙ powDeriv a b n` converges absolutely. -/
-theorem summable_norm_powDeriv {a b : A} {r : ℝ} (ha : ‖a‖ ≤ r) (hr : r < 2 * π) :
-    Summable (fun n : ℕ ↦ ‖(multiplierCoeff n : ℂ) • powDeriv a b n‖) := by
-  apply Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-    ((summable_multiplierCoeff_deriv ((norm_nonneg a).trans ha) hr).mul_right ‖b‖)
-  rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (multiplierCoeff_nonneg n)]
-  exact (mul_le_mul_of_nonneg_left (norm_powDeriv_le ha n)
-    (multiplierCoeff_nonneg n)).trans_eq (by ring)
-
-end BanachAlgebra
-
 end RoundedClocks

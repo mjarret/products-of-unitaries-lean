@@ -80,14 +80,18 @@ open Lean Elab Command in
   unless statements.length == 48 do
     throwError "INDEX_COUNT_MISMATCH: expected 40 row declarations and eight companion definitions"
   let citations : List Name := [
-    `RoundedClocks.Dieudonne_7_6_1, `RoundedClocks.Dieudonne_10_5_4,
+    `RoundedClocks.Dieudonne_7_6_1, `RoundedClocks.Dieudonne_8_11_2,
+    `RoundedClocks.Dieudonne_10_5_4,
     `RoundedClocks.Dieudonne_10_6_3, `RoundedClocks.Bhatia_Corollary_III_2_6,
-    `RoundedClocks.Bhatia_Exercise_VII_1_11, `RoundedClocks.Bhatia_Theorem_VII_3_1]
+    `RoundedClocks.Bhatia_Proposition_VI_3_5, `RoundedClocks.Bhatia_Exercise_VII_1_11,
+    `RoundedClocks.Bhatia_Theorem_VII_3_1, `RoundedClocks.Bhatia_Example_X_4_2_v,
+    `RoundedClocks.Higham_Theorem_11_1, `RoundedClocks.DLMF_4_22_3, `RoundedClocks.DLMF_4_22_5]
+  unless citations.length == 12 do
+    throwError "CITATION_COUNT_MISMATCH: expected twelve hypotheses"
   for name in citations do
     unless (env.find? name).isSome do
       throwError "MISSING_CITATION: {name}"
-  for name in [`RoundedClocks.Dieudonne_8_6_4, `RoundedClocks.Dieudonne_Section_8_7,
-      `RoundedClocks.DLMF_4_22_5] do
+  for name in [`RoundedClocks.Dieudonne_8_6_4, `RoundedClocks.Dieudonne_Section_8_7] do
     if (env.find? name).isSome then
       throwError "UNEXPECTED_CITATION: {name}"
   IO.println s!"CITATIONS_OK {citations.length} hypotheses"

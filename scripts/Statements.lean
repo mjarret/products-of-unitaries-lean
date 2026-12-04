@@ -70,9 +70,9 @@ set_option format.width 100
 #check @RoundedClocks.constants_at_pi
 #check @RoundedClocks.constants_near_two_pi
 
--- The two partial-fraction identities are theorems, not cited hypotheses.
-#check @RoundedClocks.dlmf_4_22_3
-#check @RoundedClocks.dlmf_4_22_5
+-- The two cited partial-fraction identities.
+#check @RoundedClocks.DLMF_4_22_3
+#check @RoundedClocks.DLMF_4_22_5
 
 -- Companion definitions named in the indexed rows.
 #print RoundedClocks.spectralGap
@@ -83,3 +83,10 @@ set_option format.width 100
 #print RoundedClocks.eigenvalueCount
 #print RoundedClocks.entrywiseFamily
 #print RoundedClocks.𝒩ad
+
+-- External inputs named in the indexed statements.
+#print RoundedClocks.Dieudonne_8_11_2
+#print RoundedClocks.Bhatia_Proposition_VI_3_5
+#print RoundedClocks.Bhatia_Example_X_4_2_v
+
+#print RoundedClocks.Higham_Theorem_11_1

@@ -15,13 +15,16 @@ Each declaration is a proposition, not an axiom. A theorem of the paper that use
 takes the corresponding proposition as an explicit hypothesis. Statements about Banach spaces are
 specialized to finite-dimensional complex matrices when that is all the paper uses.
 
-* Dieudonné, *Foundations of Modern Analysis*: `Dieudonne_7_6_1`, `Dieudonne_10_5_4`, and
+* Dieudonné, *Foundations of Modern Analysis*: `Dieudonne_7_6_1`, `Dieudonne_8_11_2`,
+  `Dieudonne_10_5_4`, and
   `Dieudonne_10_6_3`.
-* Bhatia, *Matrix Analysis*: `Bhatia_Corollary_III_2_6`, `Bhatia_Exercise_VII_1_11`, and
-  `Bhatia_Theorem_VII_3_1`.
+* Bhatia, *Matrix Analysis*: `Bhatia_Corollary_III_2_6`, `Bhatia_Proposition_VI_3_5`,
+  `Bhatia_Exercise_VII_1_11`, `Bhatia_Theorem_VII_3_1`, and `Bhatia_Example_X_4_2_v`.
+* Higham, *Functions of Matrices*: `Higham_Theorem_11_1`.
+* NIST Digital Library of Mathematical Functions: `DLMF_4_22_3` and `DLMF_4_22_5`.
 
-DLMF 4.22.3 and 4.22.5 and the termwise differentiation used from Dieudonné (8.6.4) are proved
-from Mathlib. The fundamental theorem used from Section 8.7 is proved from Mathlib together
+The termwise differentiation used from Dieudonné (8.6.4) is proved from Mathlib. The fundamental
+theorem used from Section 8.7 is proved from Mathlib together
 with regulated integrability, which uses Dieudonné (7.6.1).
 
 `DerivativeOffCountable`, `SolvesLinearMatrixODE`, and `IsDecreasingEigenvalueList` define the
@@ -37,6 +40,8 @@ open Complex (I)
 noncomputable section
 
 namespace RoundedClocks
+
+attribute [local instance] matrixCStarAlgebra
 
 /-- `f` has derivative `g t` on `[a,b]` outside a countable set of points. -/
 def DerivativeOffCountable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -65,6 +70,28 @@ def Dieudonne_7_6_1 : Prop :=
   ∀ (d : ℕ) (H : ℝ → Matrix (Fin d) (Fin d) ℂ) (a b ε : ℝ),
     a ≤ b → IsRegulated H a b → 0 < ε →
       ∃ G, IsPiecewiseConstant G a b ∧ ∀ t ∈ Icc a b, ‖H t - G t‖ < ε
+
+/-- Dieudonné, *Foundations of Modern Analysis* (Academic Press, 1960), (8.11.2), p. 177.
+
+Source statement, quoted verbatim: “(8.11.2) (Leibniz’s rule) With the same assumptions as in
+(8.11.1), suppose in addition that the partial derivative D₂f with respect to the second
+variable exists and is continuous in I × A. Then g is continuously differentiable in A, and
+Dg(z) = ∫_α^β D₂f(ξ,z) dξ (observe that both sides of that formula are in ℒ(E; F)).”
+The assumptions of (8.11.1) are: “Let I = [α, β] ⊂ ℝ be a compact interval, E, F real Banach
+spaces, f a continuous mapping of I × A into F (A open subset of E). Then
+g(z) = ∫_α^β f(ξ,z) dξ is continuous in A.”
+
+Below E = ℝ and F is the space of complex matrices with the operator norm. The parameter is
+the first argument: `F x t = f(t,x)`. A real linear derivative is identified with its value at
+1. The paper uses the rule when differentiating twice in Lemma A.2. Here it applies in the
+interior of each parameter interval; continuity gives the one-sided endpoint derivatives. -/
+def Dieudonne_8_11_2 : Prop :=
+  ∀ (d : ℕ) (F F' : ℝ → ℝ → Matrix (Fin d) (Fin d) ℂ) (a b : ℝ) (A : Set ℝ),
+    a ≤ b → IsOpen A → ContinuousOn (Function.uncurry F) (A ×ˢ Icc a b) →
+    ContinuousOn (Function.uncurry F') (A ×ˢ Icc a b) →
+    (∀ x ∈ A, ∀ t ∈ Icc a b, HasDerivAt (fun y ↦ F y t) (F' x t) x) →
+      ContDiffOn ℝ 1 (fun x ↦ ∫ t in a..b, F x t) A ∧
+      ∀ x ∈ A, HasDerivAt (fun y ↦ ∫ t in a..b, F y t) (∫ t in a..b, F' x t) x
 
 /-- Dieudonné, *Foundations of Modern Analysis* (Academic Press, 1960), (10.5.4).
 
@@ -132,6 +159,25 @@ def Bhatia_Corollary_III_2_6 : Prop :=
     IsHermitian A → IsHermitian B → IsDecreasingEigenvalueList A eA →
     IsDecreasingEigenvalueList B eB → ∀ j, |eA j - eB j| ≤ ‖A - B‖
 
+/-- Bhatia, *Matrix Analysis* (Springer, 1997), Proposition VI.3.5, p. 161.
+
+Source statement, quoted verbatim: “Let A and B be normal matrices, and let ε = ‖A - B‖.
+If any disk D̄(a, ρ) contains k eigenvalues of A, then the disk D̄(a, ρ + ε) contains at least
+k eigenvalues of B.”
+
+Below A and B are Hermitian matrices with the operator norm, so the disk meets the real axis
+in the interval [l,u], with center (l+u)/2 and radius (u-l)/2. Eigenvalues are counted with
+multiplicity, the dimension of the corresponding spectral subspace, expressed as the rank of
+its spectral projector.
+Remark 3.8 counts eigenvalues near `I_s` from `H(s)` to `H^(k)(s)` and back to establish
+equal rank. -/
+def Bhatia_Proposition_VI_3_5 : Prop :=
+  ∀ (d : ℕ) (A B : Matrix (Fin d) (Fin d) ℂ) (l u : ℝ),
+    IsHermitian A → IsHermitian B → l ≤ u →
+      (spectralProjector A ((fun x : ℝ ↦ (x : ℂ)) '' Icc l u)).rank ≤
+      (spectralProjector B ((fun x : ℝ ↦ (x : ℂ)) ''
+        Icc (l - ‖A - B‖) (u + ‖A - B‖))).rank
+
 /-- Bhatia, *Matrix Analysis* (Springer, 1997), Exercise VII.1.11, p. 201, with the remark that
 follows it on p. 202.
 
@@ -168,5 +214,62 @@ def Bhatia_Theorem_VII_3_1 : Prop :=
     (∀ x ∈ spectrum ℂ A ∩ S, α ≤ x.re ∧ x.re ≤ β) →
     (∀ y ∈ spectrum ℂ B \ S', y.re ≤ α - δ ∨ β + δ ≤ y.re) →
       ‖(1 - Q) * P‖ ≤ ‖A - B‖ / δ
+
+/-- Bhatia, *Matrix Analysis* (Springer, 1997), Example X.4.2(v), p. 311.
+
+Source statement, quoted verbatim: “Let f(A) = eᴬ. Use the formula
+ eᴬ⁺ᴮ - eᴬ = ∫₀¹ e⁽¹⁻ᵗ⁾ᴬ B eᵗ⁽ᴬ⁺ᴮ⁾ dt
+(called Dyson's expansion) to show that Df(A)(B) = ∫₀¹ e⁽¹⁻ᵗ⁾ᴬ B eᵗᴬ dt.”
+
+Below the real Fréchet derivative acts on complex matrices with the operator norm. The paper uses
+this formula in the proof of Lemma A.3(ii); Mathlib's chain rule gives the derivative along Ω. -/
+def Bhatia_Example_X_4_2_v : Prop :=
+  ∀ (d : ℕ) (A : Matrix (Fin d) (Fin d) ℂ),
+    ∃ L : Matrix (Fin d) (Fin d) ℂ →L[ℝ] Matrix (Fin d) (Fin d) ℂ,
+      HasFDerivAt NormedSpace.exp L A ∧ ∀ B,
+        L B = ∫ t in (0 : ℝ)..1,
+          NormedSpace.exp ((1 - t) • A) * B * NormedSpace.exp (t • A)
+
+/-- N. J. Higham, *Functions of Matrices: Theory and Computation*, SIAM, 2008, Theorem 11.1.
+
+Source statement as quoted by Zhang and Xiang, arXiv:2111.08914, Theorem 2
+(https://arxiv.org/abs/2111.08914), attributed there to Higham, Theorem 11.1:
+“For A ∈ ℂ^{n×n} with no eigenvalues on ℝ⁻,
+log(A) = ∫_0^1 (A − I)[t(A − I) + I]^{−1} dt.” Here ℝ⁻ includes zero.
+
+The specialization below uses unitary matrices and the principal logarithm `cfc Complex.log A`.
+For the library's Hermitian logarithm `H`, `A = exp (-i H)` and `spec H ⊆ (-π,π)`, this
+principal logarithm is `-i H`, so `H = i log(A)`. When `spec H ⊆ (μ-π, μ+π)`,
+`H = μ I + i log(exp (i μ) A)`. Lemma A.2 uses this integral before differentiating twice. -/
+def Higham_Theorem_11_1 : Prop :=
+  ∀ (d : ℕ) (A : Matrix (Fin d) (Fin d) ℂ),
+    IsUnitary A → spectrum ℂ A ⊆ Complex.slitPlane →
+      cfc Complex.log A = ∫ t : ℝ in (0 : ℝ)..1,
+        (A - 1) * Ring.inverse (1 + t • (A - 1))
+
+/-- NIST Digital Library of Mathematical Functions, §4.22, equation 4.22.3.
+
+Source statement, quoted verbatim:
+`cot z = 1/z + 2z ∑_{n=1}^∞ 1/(z²-n²π²)`.
+
+The paper substitutes `z=x/2` to obtain the positive
+partial-fraction series for `𝒩(x)`. -/
+def DLMF_4_22_3 : Prop :=
+  ∀ z : ℂ, (∀ n : ℤ, z ≠ n * (π : ℂ)) →
+    Complex.cot z = 1 / z + 2 * z *
+      ∑' n : ℕ, 1 / (z ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2)
+
+/-- NIST Digital Library of Mathematical Functions, §4.22, equation 4.22.5.
+
+Source statement, quoted verbatim:
+`csc z = 1/z + 2z ∑_{n=1}^∞ (-1)^n/(z²-n²π²)`.
+
+The paper substitutes `z=x/2` to obtain the alternating partial-fraction series used in the proof
+of Lemma A.1. -/
+def DLMF_4_22_5 : Prop :=
+  ∀ z : ℂ, (∀ n : ℤ, z ≠ n * (π : ℂ)) →
+    (Complex.sin z)⁻¹ = 1 / z + 2 * z *
+      ∑' n : ℕ, (-1 : ℂ) ^ (n + 1) /
+        (z ^ 2 - ((n + 1 : ℕ) : ℂ) ^ 2 * (π : ℂ) ^ 2)
 
 end RoundedClocks

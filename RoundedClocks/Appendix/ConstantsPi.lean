@@ -5,7 +5,7 @@ Authors: Michael Jarret
 -/
 module
 
-public import RoundedClocks.Definitions
+public import RoundedClocks.Appendix.ConstantsArc
 
 /-! # Fact B.1: the constants at width `π`
 
@@ -34,22 +34,9 @@ theorem multiplier_values_at_pi :
     simp only [𝒩, if_neg Real.pi_ne_zero, Real.cot_eq_cos_div_sin,
       Real.cos_pi_div_two, Real.sin_pi_div_two, zero_div, mul_zero, sub_zero]
   refine ⟨hvalue, ?_⟩
-  let f : ℝ → ℝ := fun x ↦
-    (1 - (x / 2) * (Real.cos (x / 2) / Real.sin (x / 2))) / x ^ 2
-  have he : 𝒩 =ᶠ[𝓝 π] f := by
-    filter_upwards [eventually_ne_nhds Real.pi_ne_zero] with x hx
-    simp only [𝒩, if_neg hx, Real.cot_eq_cos_div_sin, f]
-  have hh := (hasDerivAt_id π).div_const 2
-  have hd := ((hasDerivAt_const π (1 : ℝ)).sub
-    (hh.mul (hh.cos.div hh.sin (by simp [Real.sin_pi_div_two])))).div
-      ((hasDerivAt_id π).pow 2) (pow_ne_zero _ Real.pi_ne_zero)
-  have hd' : HasDerivAt f (1 / (4 * π) - 2 / π ^ 3) π := by
-    convert hd using 1
-    simp only [Pi.sub_apply, Pi.mul_apply, Pi.div_apply, Pi.pow_apply, id_eq,
-      Real.cos_pi_div_two, Real.sin_pi_div_two]
-    field_simp
-    ring
-  exact (he.hasDerivAt_iff.mpr hd').deriv
+  rw [deriv_𝒩_closed Real.pi_pos (by linarith [Real.pi_pos]),
+    Real.cot_eq_cos_div_sin, Real.cos_pi_div_two, Real.sin_pi_div_two]
+  ring
 
 /-- The three decimal bounds of Fact B.1, written in `π`. -/
 theorem pi_decimal_bounds :
@@ -75,18 +62,24 @@ theorem pi_decimal_bounds :
       ring]
     linarith
 
+/-- `‖H'(s)‖ ≤ ‖H'‖∞` for `s ∈ [0,1]`; the supremum is finite as `H'` is Lipschitz. -/
+theorem norm_deriv_le_supNorm {H : ℝ → 𝕄} {L : ℝ} (hL : HasLipschitzDerivative H L) {s : ℝ}
+    (hs : s ∈ Icc (0 : ℝ) 1) : ‖∂H s‖ ≤ ‖∂H‖∞ := by
+  refine le_csSup ⟨‖∂H 0‖ + |L|, ?_⟩ (mem_image_of_mem (fun t ↦ ‖∂H t‖) hs)
+  rintro y ⟨t, ht, rfl⟩
+  have h := hL.2 t ht 0 (left_mem_Icc.2 zero_le_one)
+  have h1 : L * |t - 0| ≤ |L| := by
+    rw [sub_zero, abs_of_nonneg ht.1]
+    exact (mul_le_mul_of_nonneg_right (le_abs_self L) ht.1).trans
+      (mul_le_of_le_one_right (abs_nonneg L) ht.2)
+  have h2 := norm_sub_norm_le (∂H t) (∂H 0)
+  dsimp only
+  linarith
+
 /-- `‖H'(0)‖ ≤ ‖H'‖∞` and `‖H'(1)‖ ≤ ‖H'‖∞`, so `‖H'(0)‖ + ‖H'(1)‖ ≤ 2‖H'‖∞`. -/
 theorem endpoint_derivatives_le_supNorm {H : ℝ → 𝕄} {L : ℝ}
     (hH : HasLipschitzDerivative H L) : ‖∂H 0‖ ≤ ‖∂H‖∞ ∧ ‖∂H 1‖ ≤ ‖∂H‖∞ := by
-  have hL : 0 ≤ L := by
-    have h := hH.2 0 (by norm_num) 1 (by norm_num)
-    norm_num at h
-    exact (norm_nonneg _).trans h
-  have hlip : LipschitzOnWith ⟨L, hL⟩ (∂H) (Icc (0 : ℝ) 1) :=
-    LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ by
-      simpa only [dist_eq_norm, Real.dist_eq] using hH.2 x hx y hy
-  exact ⟨hlip.continuousOn.norm.le_sSup_image_Icc (by norm_num),
-    hlip.continuousOn.norm.le_sSup_image_Icc (by norm_num)⟩
+  exact ⟨norm_deriv_le_supNorm hH (by norm_num), norm_deriv_le_supNorm hH (by norm_num)⟩
 
 /-- `c₀ = 1/(2π) - 1/π²` at width `π`. -/
 theorem c₀_pi : c₀ π = 1 / (2 * π) - 1 / π ^ 2 := by
@@ -98,15 +91,10 @@ theorem c₀_pi : c₀ π = 1 / (2 * π) - 1 / π ^ 2 := by
 theorem constants_pi_decimal_bounds :
     2 * c₀ π < 0.116 ∧ 1 / 24 + 𝒩 π < 0.143 ∧ c₁ π + 2 * deriv 𝒩 π < 0.061 := by
   obtain ⟨h1, h2, h3⟩ := pi_decimal_bounds
-  refine ⟨?_, ?_, ?_⟩
-  · rw [c₀_pi, show (0.116 : ℝ) = 116 / 1000 by norm_num]
-    exact h1
-  · rw [multiplier_values_at_pi.1, show (0.143 : ℝ) = 143 / 1000 by norm_num]
-    exact h2
-  · rw [c₁, c₀_pi, multiplier_values_at_pi.2, show (0.061 : ℝ) = 61 / 1000 by norm_num,
-      show (1 / (2 * π) - 1 / π ^ 2) / 4 + 1 / 64 + 2 * (1 / (4 * π) - 2 / π ^ 3) =
-        5 / (8 * π) - 1 / (4 * π ^ 2) - 4 / π ^ 3 + 1 / 64 by ring]
-    exact h3
+  norm_num [c₀_pi, c₁, multiplier_values_at_pi.1, multiplier_values_at_pi.2] at *
+  refine ⟨h1, h2, ?_⟩
+  convert h3 using 1
+  ring
 
 /-- The bound of Fact B.1: `ℰ_π(H) ≤ 0.116 ‖H'‖∞ + 0.143 L + 0.061 ‖H'‖∞²`. -/
 theorem ℰ_pi_le (H : ℝ → 𝕄) (L : ℝ) (hH : HasLipschitzDerivative H L) :

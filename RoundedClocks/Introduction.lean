@@ -33,13 +33,15 @@ variable {d : ℕ}
 
 local notation "𝕄" => Matrix (Fin d) (Fin d) ℂ
 
-/-- **Theorem A.** Assuming Dieudonné (7.6.1), (10.5.4), and (10.6.3) with
+/-- **Theorem A.** Assuming DLMF 4.22.3 and DLMF 4.22.5, Dieudonné (7.6.1), (10.5.4), and (10.6.3)
+with
 the remark (10.4.6), let `T ≥ 1` be an integer, let `H(s)` for `s ∈ [0,1]` be a
 time-dependent Hamiltonian whose derivative `H'` has Lipschitz constant `L`, and let `U` be its
 evolution over time `T`. If every sample `H(j/T)` with `0 ≤ j ≤ T` has eigenvalue differences of
 modulus at most `π`, then
 `‖e^{-iH(1)/2} W_T e^{iH(0)/2} - U(T)‖ ≤ (0.116 ‖H'‖∞ + 0.143 L + 0.061 ‖H'‖∞²)/T`. -/
-theorem theorem_A (dieudonne_7_6_1 : Dieudonne_7_6_1)
+theorem theorem_A (dlmf_4_22_3 : DLMF_4_22_3) (dlmf_4_22_5 : DLMF_4_22_5)
+    (dieudonne_7_6_1 : Dieudonne_7_6_1)
     (dieudonne_10_5_4 : Dieudonne_10_5_4) (dieudonne_10_6_3 : Dieudonne_10_6_3)
     [NeZero d] {T : ℕ} (hT : 1 ≤ T) {H : ℝ → 𝕄} (hH : IsTimeDepHamiltonian H) {L : ℝ}
     (hL : HasLipschitzDerivative H L) (hwidth : HasSampleWidth H T π) :
@@ -49,7 +51,8 @@ theorem theorem_A (dieudonne_7_6_1 : Dieudonne_7_6_1)
   -- `H` on the rounded clock and on the true clock.
   rw [← roundedEvolution_end dieudonne_10_5_4 hH hT]
   -- Theorem 4.4 at width `w = π` bounds this distance by `ℰ_π(H)/T`.
-  refine (rounded_clock_bound dieudonne_7_6_1 dieudonne_10_5_4 dieudonne_10_6_3
+  refine ((rounded_clock_bound dlmf_4_22_3 dlmf_4_22_5) dieudonne_7_6_1 dieudonne_10_5_4
+    dieudonne_10_6_3
     hT hH hL (by linarith [Real.pi_pos]) hwidth).trans ?_
   -- Fact B.1: `ℰ_π(H) ≤ 0.116 ‖H'‖∞ + 0.143 L + 0.061 ‖H'‖∞²`.
   exact div_le_div_of_nonneg_right ((constants_at_pi.2.2.2 H L) hL)

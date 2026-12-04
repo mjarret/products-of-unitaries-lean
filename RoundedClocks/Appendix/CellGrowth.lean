@@ -54,6 +54,14 @@ private lemma cellPhase_star {Ω : 𝕄} (hΩ : IsHermitian Ω) (τ : ℝ) :
   simp [cellPhase, NormedSpace.star_exp, star_smul, hΩ.isSelfAdjoint.star_eq,
     neg_smul, smul_neg]
 
+/-- Conjugation by `e^{iτΩ}` preserves the operator norm. -/
+private lemma cellPhase_conj_norm [NeZero d] {Ω : 𝕄} (hΩ : IsHermitian Ω)
+    (A : 𝕄) (τ : ℝ) : ‖cellPhase Ω τ * A * cellPhase Ω (-τ)‖ = ‖A‖ := by
+  rw [← cellPhase_star hΩ]
+  exact norm_unitary_conj_eq A (by
+    simpa only [cellPhase, Complex.ofReal_neg, neg_smul, smul_neg, neg_neg] using
+      exp_neg_I_smul_isUnitary hΩ (-τ))
+
 /-- If `Y' + i[Ω,Y] = σD`, then `e^{iσΩ} Y e^{-iσΩ}` has derivative `σ e^{iσΩ} D e^{-iσΩ}`. -/
 private lemma cell_conjugate_deriv (Ω D : 𝕄) {Y : ℝ → 𝕄} {σ : ℝ}
     (hY : HasDerivWithinAt Y (σ • D - I • (Ω * Y σ - Y σ * Ω))
@@ -66,22 +74,6 @@ private lemma cell_conjugate_deriv (Ω D : 𝕄) {Y : ℝ → 𝕄} {σ : ℝ}
   simp only [Pi.mul_apply, add_mul, mul_sub, sub_mul, smul_sub, mul_smul_comm,
     smul_mul_assoc, neg_smul, neg_mul, mul_neg, mul_assoc]
   abel
-
-/-- `|∫₀^τ |σ| dσ| = τ²/2`, for `τ` of either sign. -/
-private lemma cell_abs_integral (τ : ℝ) :
-    |(∫ σ in (0 : ℝ)..τ, |σ|)| = τ ^ 2 / 2 := by
-  rcases le_total 0 τ with ht | ht
-  · have he : (∫ σ in (0 : ℝ)..τ, |σ|) = ∫ σ in (0 : ℝ)..τ, σ :=
-      intervalIntegral.integral_congr fun σ hs ↦
-        abs_of_nonneg (by simpa [min_eq_left ht] using hs.1)
-    rw [he, integral_id, zero_pow, sub_zero, abs_of_nonneg (by positivity)]
-    norm_num
-  · have he : (∫ σ in (0 : ℝ)..τ, |σ|) = ∫ σ in (0 : ℝ)..τ, -σ :=
-      intervalIntegral.integral_congr fun σ hs ↦
-        abs_of_nonpos (by simpa [max_eq_left ht] using hs.2)
-    rw [he, intervalIntegral.integral_neg, integral_id, zero_pow, sub_zero,
-      abs_neg, abs_of_nonneg (by positivity)]
-    norm_num
 
 /-- Integrating from `0` to `τ`: `Y(τ) = e^{-iτΩ} (Y(0) + ∫₀^τ σ e^{iσΩ} D e^{-iσΩ} dσ) e^{iτΩ}`. -/
 private lemma cell_integral_formula {Ω : 𝕄} (hΩ : IsHermitian Ω) (D : 𝕄)
@@ -97,10 +89,8 @@ private lemma cell_integral_formula {Ω : 𝕄} (hΩ : IsHermitian Ω) (D : 𝕄
   have hZ (σ : ℝ) (hσ : σ ∈ Icc (-1 / 2 : ℝ) (1 / 2)) :
       HasDerivWithinAt Z (F σ) (Icc (-1 / 2 : ℝ) (1 / 2)) σ :=
     cell_conjugate_deriv Ω D (hY σ hσ)
-  have hsub : uIcc 0 τ ⊆ Icc (-1 / 2 : ℝ) (1 / 2) := by
-    intro σ hσ
-    exact ⟨(le_min (by norm_num) hτ.1).trans hσ.1,
-      hσ.2.trans (max_le (by norm_num) hτ.2)⟩
+  have hsub : uIcc 0 τ ⊆ Icc (-1 / 2 : ℝ) (1 / 2) :=
+    uIcc_subset_Icc (by norm_num) hτ
   have hF : Continuous F :=
     continuous_id.smul (((cellPhase_continuous Ω).mul continuous_const).mul
       ((cellPhase_continuous Ω).comp continuous_neg))
@@ -130,38 +120,19 @@ private lemma cell_integral_formula {Ω : 𝕄} (hΩ : IsHermitian Ω) (D : 𝕄
   rw [mul_assoc, hi, mul_one]
 
 
-/-- If `‖F(σ)‖ ≤ |σ| C` for every `σ`, then `‖∫₀^τ F‖ ≤ (τ²/2) C`. -/
-private lemma cell_integral_bound (F : ℝ → 𝕄) (C τ : ℝ) (hC : 0 ≤ C)
-    (hpoint : ∀ σ : ℝ, ‖F σ‖ ≤ |σ| * C) :
-    ‖∫ σ in (0 : ℝ)..τ, F σ‖ ≤ τ ^ 2 / 2 * C := by
-  have hcont : Continuous (fun σ : ℝ ↦ |σ| * C) :=
-    continuous_abs.mul continuous_const
-  have hint : IntervalIntegrable (fun σ : ℝ ↦ |σ| * C)
-      MeasureTheory.volume 0 τ := hcont.intervalIntegrable 0 τ
-  have hbound : ‖∫ σ in (0 : ℝ)..τ, F σ‖ ≤
-      |∫ σ in (0 : ℝ)..τ, |σ| * C| :=
-    intervalIntegral.norm_integral_le_abs_of_norm_le
-      (MeasureTheory.ae_of_all _ hpoint) hint
-  have hscalar : |∫ σ in (0 : ℝ)..τ, |σ| * C| = τ ^ 2 / 2 * C := by
-    rw [intervalIntegral.integral_mul_const, abs_mul,
-      abs_of_nonneg hC, cell_abs_integral]
-  exact hbound.trans_eq hscalar
-
-/-- `‖σ e^{iσΩ} D e^{-iσΩ}‖ = |σ| ‖D‖`. -/
-private lemma cell_integrand_norm [NeZero d] {Ω : 𝕄} (hΩ : IsHermitian Ω)
-    (D : 𝕄) (σ : ℝ) :
-    ‖σ • (cellPhase Ω σ * D * cellPhase Ω (-σ))‖ = |σ| * ‖D‖ := by
-  rw [norm_smul, Real.norm_eq_abs, ← cellPhase_star hΩ,
-    norm_unitary_conj_eq D (by
-      simpa only [cellPhase, Complex.ofReal_neg, neg_smul, smul_neg, neg_neg] using
-        exp_neg_I_smul_isUnitary hΩ (-σ))]
-
-/-- `‖∫₀^τ σ e^{iσΩ} D e^{-iσΩ} dσ‖ ≤ (τ²/2) ‖D‖`. -/
+/-- Unitary invariance and the integral of `|σ|` give the integral norm bound. -/
 private lemma cell_integral_norm [NeZero d] {Ω : 𝕄} (hΩ : IsHermitian Ω)
     (D : 𝕄) (τ : ℝ) :
     ‖∫ σ in (0 : ℝ)..τ, σ • (cellPhase Ω σ * D * cellPhase Ω (-σ))‖ ≤
-      τ ^ 2 / 2 * ‖D‖ :=
-  cell_integral_bound _ ‖D‖ τ (norm_nonneg D) fun σ ↦ (cell_integrand_norm hΩ D σ).le
+      τ ^ 2 / 2 * ‖D‖ := by
+  calc
+    _ ≤ ∫ σ in Set.uIoc 0 τ, ‖σ • (cellPhase Ω σ * D * cellPhase Ω (-σ))‖ :=
+      intervalIntegral.norm_integral_le_integral_norm_uIoc
+    _ = τ ^ 2 / 2 * ‖D‖ := by
+      simp_rw [norm_smul, Real.norm_eq_abs, cellPhase_conj_norm hΩ]
+      rw [MeasureTheory.integral_mul_const]
+      simpa only [sub_zero, pow_one, Nat.cast_one, one_add_one_eq_two, sq_abs] using
+        congrArg (· * ‖D‖) (integral_pow_abs_sub_uIoc (a := (0 : ℝ)) (b := τ) (n := 1))
 
 /-- Lemma A.1(ii), second bound: a solution of `Y' + i[Ω,Y] = τD` for `|τ| ≤ 1/2` satisfies
 `‖Y(τ)‖ ≤ ‖Y(0)‖ + τ² ‖D‖/2`. -/
@@ -171,20 +142,12 @@ theorem norm_le_of_cellEquation [NeZero d] {Ω : 𝕄} (hΩ : IsHermitian Ω) (D
         (Icc (-1 / 2) (1 / 2)) τ) :
     ∀ τ ∈ Icc (-1 / 2 : ℝ) (1 / 2), ‖Y τ‖ ≤ ‖Y 0‖ + τ ^ 2 * ‖D‖ / 2 := by
   intro τ hτ
-  have hformula := cell_integral_formula hΩ D hY hτ
-  have hbound := cell_integral_norm hΩ D τ
-  generalize (∫ σ in (0 : ℝ)..τ, σ • (cellPhase Ω σ * D * cellPhase Ω (-σ))) = J
-    at hformula hbound
-  have hn : ‖cellPhase Ω (-τ) * (Y 0 + J) * star (cellPhase Ω (-τ))‖ = ‖Y 0 + J‖ :=
-    norm_unitary_conj_eq (Y 0 + J) (by
-      simpa only [cellPhase, Complex.ofReal_neg, neg_smul, smul_neg, neg_neg] using
-        exp_neg_I_smul_isUnitary hΩ τ)
-  rw [cellPhase_star hΩ, neg_neg] at hn
-  calc
-    ‖Y τ‖ = ‖cellPhase Ω (-τ) * (Y 0 + J) * cellPhase Ω τ‖ := by rw [hformula]
-    _ = ‖Y 0 + J‖ := hn
-    _ ≤ ‖Y 0‖ + ‖J‖ := norm_add_le _ _
-    _ ≤ ‖Y 0‖ + τ ^ 2 / 2 * ‖D‖ := by gcongr
-    _ = ‖Y 0‖ + τ ^ 2 * ‖D‖ / 2 := by ring
+  have hn := cellPhase_conj_norm hΩ (Y 0 + ∫ σ in (0 : ℝ)..τ,
+    σ • (cellPhase Ω σ * D * cellPhase Ω (-σ))) (-τ)
+  simp only [neg_neg] at hn
+  rw [cell_integral_formula hΩ D hY hτ, hn]
+  exact (norm_add_le _ _).trans (by
+    have h := cell_integral_norm hΩ D τ
+    linarith)
 
 end RoundedClocks

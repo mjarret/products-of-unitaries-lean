@@ -178,9 +178,9 @@ theorem prod_E (f : ℕ → ℝ) (n : ℕ) :
   induction n with
   | zero => simp [E]
   | succ n ih =>
-      rw [List.range_succ, List.reverse_append, List.map_append, List.prod_append,
-        List.map_reverse, List.map_singleton, List.reverse_singleton, List.prod_singleton, ih,
-        Finset.sum_range_succ, add_comm, E_add]
+      change orderedProduct n (fun j ↦ E (f j)) = _ at ih
+      change orderedProduct (n + 1) (fun j ↦ E (f j)) = _
+      rw [orderedProduct_succ, ih, Finset.sum_range_succ, add_comm, E_add]
 
 /-- The left-endpoint sum `Σ_{j=0}^{T-1} (j/T)² = (T-1)(2T-1)/(6T)`. -/
 theorem left_sum (T : ℕ) (hT : 1 ≤ T) :

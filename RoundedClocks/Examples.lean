@@ -60,7 +60,8 @@ variable {d : ℕ}
 
 local notation "𝕄" => Matrix (Fin d) (Fin d) ℂ
 
-/-- **Example 5.1.** Assuming Dieudonné (7.6.1), (10.5.4), and (10.6.3) with
+/-- **Example 5.1.** Assuming DLMF 4.22.3 and DLMF 4.22.5, Dieudonné (7.6.1), (10.5.4), and (10.6.3)
+with
 the remark (10.4.6), and Bhatia, Corollary III.2.6, let `H₀` and `H₁` be Hermitian
 matrices of norm at most `1`, and for `x ∈ [0,1]` let `Γ(x)` be the spectral gap of the least
 eigenvalue of `(1-x)H₀ + xH₁`, with `Γ_* = inf_{x∈[0,1]} Γ(x) > 0`. Let `1 < p` and
@@ -72,7 +73,8 @@ of Theorem 4.2 at width `2`, with
 spectral projectors `P` and `Q` of `H₀` and `H₁` for their least eigenvalues.
 
 Below, `Γ` is `interpolationGap H₀ H₁` and `c_p` is `gapNormalization H₀ H₁ p`. -/
-theorem gap_adapted (dieudonne_7_6_1 : Dieudonne_7_6_1)
+theorem gap_adapted (dlmf_4_22_3 : DLMF_4_22_3) (dlmf_4_22_5 : DLMF_4_22_5)
+    (dieudonne_7_6_1 : Dieudonne_7_6_1)
     (dieudonne_10_5_4 : Dieudonne_10_5_4) (dieudonne_10_6_3 : Dieudonne_10_6_3)
     (bhatia_corollary_III_2_6 : Bhatia_Corollary_III_2_6)
     [NeZero d] {H₀ H₁ : 𝕄} (h₀ : IsHermitian H₀) (h₁ : IsHermitian H₁)
@@ -187,12 +189,13 @@ theorem gap_adapted (dieudonne_7_6_1 : Dieudonne_7_6_1)
     apply hwidthAll
     exact unitInterval.div_mem (Nat.cast_nonneg _) (Nat.cast_nonneg _)
       (by exact_mod_cast hj)
-  exact unit_transfer dieudonne_7_6_1
+  exact (unit_transfer dlmf_4_22_3 dlmf_4_22_5) dieudonne_7_6_1
     dieudonne_10_5_4 dieudonne_10_6_3
     hT hH hL (by linarith [Real.pi_gt_three]) hsample
     hPorth hQorth hPcomm hQcomm hδ hU hTlarge hsigma
 
-/-- **Example 5.2.** Assuming Dieudonné (10.5.4) and (10.6.3) with the remark (10.4.6), let
+open PrecessingSpin in
+/-- **Example 5.2.** Assuming Dieudonné (10.5.4), let
 `ω` and `θ` be real, and let `H(s) = (ω/2) e^{-iθsZ/2} X e^{iθsZ/2}` for `s ∈ [0,1]`,
 with the Pauli matrices `X` and `Z`. Let `U` and `V` be the evolutions of `H(t/T)` and
 `H(⌊t+1/2⌋/T)`. (i) If `ω` is `π`, then, as `T → ∞` through odd integers `T = 2n + 1`,
@@ -202,7 +205,6 @@ with the Pauli matrices `X` and `Z`. Let `U` and `V` be the evolutions of `H(t/T
 
 The statement holds for every real `ω`; each part fixes its value to `π` or `2π`. -/
 theorem precessing_spin (dieudonne_10_5_4 : Dieudonne_10_5_4)
-    (dieudonne_10_6_3 : Dieudonne_10_6_3)
     (ω θ : ℝ) :
     let X : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
     let Z : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]
@@ -215,11 +217,8 @@ theorem precessing_spin (dieudonne_10_5_4 : Dieudonne_10_5_4)
         atTop (𝓝 (c₀ π * (‖∂H 0‖ + ‖∂H 1‖) * √(1 + θ ^ 2 / (4 * (π - 2) ^ 2))))) ∧
     (ω = 2 * π → Tendsto (fun T : ℕ ↦ ‖roundedEvolution H T T - evolution H T T‖) atTop
       (𝓝 (2 * |Real.sin (θ / 4)|))) := by
-  -- The `X` and `Z` of the statement are `PrecessingSpin.X` and `PrecessingSpin.Z` by definition.
   dsimp only
-  let H := fun s : ℝ ↦ (ω / 2 : ℝ) •
-    (exp (-(θ * s / 2 * I) • PrecessingSpin.Z) *
-      PrecessingSpin.X * exp ((θ * s / 2 * I) • PrecessingSpin.Z))
+  let H := PrecessingSpin.hamiltonian ω θ
   change (ω = π → c₀ π = _ ∧ Tendsto (fun n : ℕ ↦ ((2 * n + 1 : ℕ) : ℝ) *
     ‖roundedEvolution H (2 * n + 1) (2 * n + 1) -
       evolution H (2 * n + 1) (2 * n + 1)‖) atTop
@@ -228,14 +227,9 @@ theorem precessing_spin (dieudonne_10_5_4 : Dieudonne_10_5_4)
       atTop (𝓝 (2 * |Real.sin (θ / 4)|)))
   -- The two opening displays: `U(T) = e^{-iθZ/2} e^{-i(ωTX-θZ)/2}` and `V(T) = e^{-iθZ/2} S^T`
   -- with `S = e^{-iωX/4} e^{iθZ/(2T)} e^{-iωX/4}`.
-  have hU (T : ℕ) (hT : 0 < (T : ℝ)) : evolution H T T =
-      exp (-(θ / 2 * I) • PrecessingSpin.Z) *
-        exp ((-I / 2) • ((ω * T) • PrecessingSpin.X - θ • PrecessingSpin.Z)) :=
-    PrecessingSpin.evolution_end_eq dieudonne_10_5_4 dieudonne_10_6_3 ω θ hT
-  have hV (T : ℕ) (hT : 1 ≤ T) : roundedEvolution H T T =
-      exp (-(θ / 2 * I) • PrecessingSpin.Z) *
-        (exp (-(ω / 4 * I) • PrecessingSpin.X) * exp ((θ / (2 * T) * I) • PrecessingSpin.Z) *
-          exp (-(ω / 4 * I) • PrecessingSpin.X)) ^ T :=
+  have hU (T : ℕ) (hT : 0 < (T : ℝ)) :=
+    PrecessingSpin.evolution_end_eq dieudonne_10_5_4 ω θ hT
+  have hV (T : ℕ) (hT : 1 ≤ T) :=
     PrecessingSpin.roundedEvolution_end_eq dieudonne_10_5_4 ω θ hT
   constructor
   · -- (i): `ω = π` and `T` odd.
@@ -249,14 +243,8 @@ theorem precessing_spin (dieudonne_10_5_4 : Dieudonne_10_5_4)
     have hnorm (T : ℕ) (hT : 1 ≤ T) (hodd : Odd T) :
         ‖roundedEvolution H T T - evolution H T T‖ =
           √(‖N T - (Real.cos (ζ T) : ℂ) • M T‖ ^ 2 + Real.sin (ζ T) ^ 2) := by
-      calc
-        _ = ‖((-I) • N T) ^ T - ((-I) • M T) ^ T *
-            exp ((-I * (ζ T : ℂ)) • M T)‖ :=
-          PrecessingSpin.norm_difference_eq_norm_powers θ T hT
-            (hU T (by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hT))) (hV T hT)
-        _ = ‖N T - (Real.cos (ζ T) : ℂ) • M T + (I * Real.sin (ζ T)) • 1‖ :=
-          PrecessingSpin.norm_powers_eq_norm_axes θ T hT hodd
-        _ = _ := PrecessingSpin.norm_axes_eq_sqrt θ T
+      exact odd_error_formula θ T hT hodd
+        (hU T (by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hT))) (hV T hT)
     -- Line 4: `T ‖N - M cos ζ‖ → (π-2)|θ|/(2π)`, and `‖H'‖ = π|θ|/2`.
     have haxis : Tendsto (fun T : ℕ ↦ (T : ℝ) * ‖N T - (Real.cos (ζ T) : ℂ) • M T‖) atTop
         (𝓝 ((π - 2) * |θ| / (2 * π))) := PrecessingSpin.tendsto_axes_distance θ
@@ -296,14 +284,16 @@ theorem precessing_spin (dieudonne_10_5_4 : Dieudonne_10_5_4)
     rintro rfl
     exact PrecessingSpin.full_turn_error_limit dieudonne_10_5_4 θ hU
 
-/-- **Example 5.3.** Assuming Dieudonné (7.6.1), (10.5.4), and (10.6.3) with
+/-- **Example 5.3.** Assuming DLMF 4.22.3 and DLMF 4.22.5, Dieudonné (7.6.1), (10.5.4), and (10.6.3)
+with
 the remark (10.4.6), let `H`, `L`, and `w` satisfy the hypotheses of Theorem 4.2
 for every integer `T ≥ 1`, and let `P(s)` for `s ∈ [0,1]` be continuous and, for every `s` other
 than one point `s₀`, a spectral projector of `H(s)` for one eigenvalue. If
 `‖(1 - P(1)) U(T) P(0)‖ → 0` as `T → ∞`, then `‖(1 - P(1)) W_T P(0)‖ → 0`.
 
 The exceptional point `s₀` may be any real number. -/
-theorem crossings (dieudonne_7_6_1 : Dieudonne_7_6_1)
+theorem crossings (dlmf_4_22_3 : DLMF_4_22_3) (dlmf_4_22_5 : DLMF_4_22_5)
+    (dieudonne_7_6_1 : Dieudonne_7_6_1)
     (dieudonne_10_5_4 : Dieudonne_10_5_4) (dieudonne_10_6_3 : Dieudonne_10_6_3)
     [NeZero d] {H : ℝ → 𝕄} (hH : IsTimeDepHamiltonian H) {L w : ℝ}
     (hL : HasLipschitzDerivative H L) (hw : w < 2 * π)
@@ -333,7 +323,7 @@ theorem crossings (dieudonne_7_6_1 : Dieudonne_7_6_1)
     have htransfer := transfer_end_phases (hH h0) (hH h1)
       hP0 hP1 hcomm0 hcomm1 (U := evolution H T T) (W := stepProduct H T)
     -- By (4.6), `‖V(T) - U(T)‖ ≤ ℰ_w(H)/T`, where `V(T) = A W_T B` by (2.5).
-    have hclock := rounded_clock_bound dieudonne_7_6_1
+    have hclock := (rounded_clock_bound dlmf_4_22_3 dlmf_4_22_5) dieudonne_7_6_1
       dieudonne_10_5_4 dieudonne_10_6_3
       hT hH hL hw (hwidth T hT)
     rw [roundedEvolution_end dieudonne_10_5_4 hH hT] at hclock
